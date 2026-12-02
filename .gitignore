@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+
+# Expo and generated bundles
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Local environment and credentials (keep example configurations)
+.env
+.env.*
+!.env.example
+credentials.json
+.aws/
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+
+# Native build output and machine-specific settings
+android/.gradle/
+android/.kotlin/
+android/.cxx/
+android/local.properties
+android/build/
+android/app/build/
+android/app/.cxx/
+ios/Pods/
+ios/build/
+**/xcuserdata/
+*.xcuserstate
+*.apk
+*.aab
+*.ipa
+*.xcarchive/
+*.dSYM/
+
+# Test output, caches and logs
+coverage/
+.cache/
+.metro-health-check*
+*.tsbuildinfo
+*.log
+
+# Supabase local state
+supabase/.temp/
+supabase/.branches/
+
+# Operating system files
+.DS_Store
+Thumbs.db
