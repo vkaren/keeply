@@ -9,6 +9,8 @@ Initial foundation built with Expo SDK 58, React Native, TypeScript in strict
 mode, and Expo Router. Includes a welcome screen and a not-found route.
 Library features will be implemented in subsequent tasks.
 
+Type-checking and navigation tests are available through npm scripts.
+
 ## Requirements
 
 - Node.js 24 (specified in `.nvmrc`).
@@ -38,6 +40,35 @@ npm run web
 The web option provides a preview during development. The product targets
 iOS and Android.
 
+## Checks and tests
+
+Run the complete local check before committing:
+
+```sh
+npm run check
+```
+
+This runs TypeScript checking followed by the Jest suite in non-interactive
+mode. Each step must pass for the command to succeed.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run typecheck` | Check TypeScript without emitting files. |
+| `npm test` | Run the test suite once. |
+| `npm run test:watch` | Rerun tests as files change. |
+| `npm run test:ci` | Run tests without watch mode, in a single process. |
+| `npm run test:coverage` | Run tests and generate a report in `coverage/`. |
+
+Tests use `jest-expo`, React Native Testing Library, and Expo Router's testing
+helpers. Keep test files under `tests/`, outside `app/`, so they do not become
+application routes. Test filenames must end in `.test.ts` or `.test.tsx`.
+Import Jest helpers such as `describe`, `it`, and `expect` from `@jest/globals`
+so TypeScript can check tests without relying on ambient test globals.
+
+The initial suite loads the real app routes and checks the home screen and
+navigation back home from an unknown route. These checks run without a device
+or external credentials; they do not replace testing on iOS and Android.
+
 ## Project structure
 
 - `app/_layout.tsx`: root navigation layout for Expo Router.
@@ -45,6 +76,8 @@ iOS and Android.
 - `app/+not-found.tsx`: fallback screen for unknown routes.
 - `app.json`: Expo configuration and the `keeply://` URL scheme.
 - `tsconfig.json`: TypeScript configuration.
+- `jest.config.cjs`: Expo-aware test configuration.
+- `tests/`: automated tests.
 
 `package-lock.json` is tracked to ensure reproducible installations with `npm ci`.
 No external credentials are required to run this initial version.
@@ -55,3 +88,9 @@ The initial audit on December 2, 2026 reported three moderate-severity alerts
 in the `expo → @expo/fingerprint → minimatch` dependency chain.
 `npm audit fix --force` was not applied because it proposes downgrading Expo
 to SDK 52. Review updates to this dependency before publishing the app.
+
+After adding the test tooling on the same date, the full online audit reports
+20 moderate-severity alerts across the Expo and Jest dependency trees, including
+transitive `glob` and `minimatch` dependencies. No high or critical alerts were
+reported. These alerts remain unresolved; an offline installation is not a
+substitute for an online `npm audit`.
