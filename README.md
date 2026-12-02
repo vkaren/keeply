@@ -1,23 +1,23 @@
 # Keeply
 
-Aplicación móvil para guardar y llevar el historial de libros, películas,
-series, juegos y anime.
+A mobile app for organizing books, movies, TV series, games, and anime,
+and keeping a history of each time you enjoy them.
 
-## Estado actual
+## Current status
 
-Base inicial con Expo SDK 58, React Native, TypeScript en modo estricto y
-Expo Router. Incluye una pantalla de bienvenida y una ruta para páginas no
-encontradas. Las funcionalidades de biblioteca se implementarán en las tareas
-siguientes.
+Initial foundation built with Expo SDK 58, React Native, TypeScript in strict
+mode, and Expo Router. Includes a welcome screen and a not-found route.
+Library features will be implemented in subsequent tasks.
 
-## Requisitos
+## Requirements
 
-- Node.js 24 (la versión se indica en `.nvmrc`).
+- Node.js 24 (specified in `.nvmrc`).
 - npm.
-- Un dispositivo con Expo Go compatible con SDK 58, o un emulador Android / simulador iOS.
-- Para usar el simulador iOS se necesita macOS con Xcode.
+- A device running an SDK 58-compatible version of Expo Go, an Android emulator,
+  or an iOS simulator.
+- The iOS simulator requires macOS with Xcode.
 
-## Desarrollo
+## Development
 
 ```sh
 nvm install
@@ -26,8 +26,8 @@ npm ci
 npm start
 ```
 
-Desde el servidor de desarrollo puedes abrir la aplicación en un dispositivo.
-También están disponibles estos comandos:
+Use the development server to open the app on a device.
+You can also use these commands:
 
 ```sh
 npm run android
@@ -35,23 +35,23 @@ npm run ios
 npm run web
 ```
 
-La opción web permite previsualizar la base durante el desarrollo. El objetivo
-del producto sigue siendo iOS y Android.
+The web option provides a preview during development. The product targets
+iOS and Android.
 
-## Estructura
+## Project structure
 
-- `app/_layout.tsx`: navegación raíz de Expo Router.
-- `app/index.tsx`: pantalla inicial.
-- `app/+not-found.tsx`: tratamiento de rutas inexistentes.
-- `app.json`: configuración de Expo y esquema de enlaces `keeply://`.
-- `tsconfig.json`: configuración de TypeScript.
+- `app/_layout.tsx`: root navigation layout for Expo Router.
+- `app/index.tsx`: home screen.
+- `app/+not-found.tsx`: fallback screen for unknown routes.
+- `app.json`: Expo configuration and the `keeply://` URL scheme.
+- `tsconfig.json`: TypeScript configuration.
 
-`package-lock.json` se versiona para reproducir las instalaciones con `npm ci`.
-No se necesitan credenciales externas para ejecutar esta base.
+`package-lock.json` is tracked to ensure reproducible installations with `npm ci`.
+No external credentials are required to run this initial version.
 
-## Dependencias
+## Dependencies
 
-La auditoría inicial del 2 de diciembre de 2026 reporta tres alertas moderadas
-en la cadena `expo → @expo/fingerprint → minimatch`. No se aplicó
-`npm audit fix --force`, porque propone bajar Expo a SDK 52. Revisar la
-actualización de esta dependencia antes de publicar la aplicación.
+The initial audit on December 2, 2026 reported three moderate-severity alerts
+in the `expo → @expo/fingerprint → minimatch` dependency chain.
+`npm audit fix --force` was not applied because it proposes downgrading Expo
+to SDK 52. Review updates to this dependency before publishing the app.
