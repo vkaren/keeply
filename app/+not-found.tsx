@@ -1,38 +1,32 @@
 import { Link } from 'expo-router';
 import { StyleSheet, Text } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { KeeplyButton, KeeplyScreen } from '../src/components';
+import { useTranslation } from '../src/i18n';
+import { colors, spacing, typography } from '../src/theme';
 
 export default function NotFoundScreen() {
+  const { t } = useTranslation();
+
   return (
-    <SafeAreaView style={styles.screen} edges={['bottom', 'left', 'right']}>
+    <KeeplyScreen>
       <Text accessibilityRole="header" style={styles.title}>
-        Esta página no existe.
+        {t('errors.notFoundTitle')}
       </Text>
-      <Link href="/" style={styles.link}>
-        Volver al inicio
+      <Link href="/" asChild>
+        <KeeplyButton variant="secondary">{t('errors.goHome')}</KeeplyButton>
       </Link>
-    </SafeAreaView>
+    </KeeplyScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  title: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    padding: 24,
-    gap: 16,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '600',
-    color: '#17241E',
-  },
-  link: {
-    fontSize: 17,
-    color: '#205C3B',
-    textDecorationLine: 'underline',
-    padding: 12,
+    ...typography.heading,
+    color: colors.ink,
+    paddingVertical: spacing.xxl,
   },
 });
