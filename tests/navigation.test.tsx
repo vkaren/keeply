@@ -2,13 +2,13 @@ import { describe, expect, it } from '@jest/globals';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 describe('App navigation', () => {
-  it('opens the home screen at the root route', async () => {
+  it('opens the library at the root route', async () => {
     await renderRouter('./app', { initialUrl: '/' });
 
     expect(screen).toHavePathname('/');
     expect(
       screen.getByRole('header', {
-        name: 'Tu próxima historia empieza aquí.',
+        name: 'Mi biblioteca',
       }),
     ).toBeOnTheScreen();
   });
@@ -25,7 +25,7 @@ describe('App navigation', () => {
     expect(screen).toHavePathname('/');
     expect(
       screen.getByRole('header', {
-        name: 'Tu próxima historia empieza aquí.',
+        name: 'Mi biblioteca',
       }),
     ).toBeOnTheScreen();
   });

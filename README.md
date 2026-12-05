@@ -6,8 +6,8 @@ and keeping a history of each time you enjoy them.
 ## Current status
 
 Initial foundation built with Expo SDK 58, React Native, TypeScript in strict
-mode, and Expo Router. Includes a welcome screen and a not-found route.
-Library features will be implemented in subsequent tasks.
+mode, and Expo Router. Includes tab navigation for the library, search, history,
+and profile, plus a Supabase client ready for local configuration.
 
 Type-checking and navigation tests are available through npm scripts.
 
@@ -27,6 +27,13 @@ nvm use
 npm ci
 npm start
 ```
+
+### Supabase environment
+
+Copy `.env.example` to `.env` and replace the placeholder values with the
+project URL and anon key from Supabase. Expo only exposes variables prefixed
+with `EXPO_PUBLIC_` to application code. The local `.env` file is ignored by
+Git; never put service-role keys or other private secrets in the app.
 
 Use the development server to open the app on a device.
 You can also use these commands:
@@ -72,7 +79,8 @@ or external credentials; they do not replace testing on iOS and Android.
 ## Project structure
 
 - `app/_layout.tsx`: root navigation layout for Expo Router.
-- `app/index.tsx`: home screen.
+- `app/(tabs)/`: library, search, history, and profile tab screens.
+- `src/lib/supabase.ts`: optional Supabase client configuration.
 - `app/+not-found.tsx`: fallback screen for unknown routes.
 - `app.json`: Expo configuration and the `keeply://` URL scheme.
 - `tsconfig.json`: TypeScript configuration.
@@ -80,7 +88,8 @@ or external credentials; they do not replace testing on iOS and Android.
 - `tests/`: automated tests.
 
 `package-lock.json` is tracked to ensure reproducible installations with `npm ci`.
-No external credentials are required to run this initial version.
+No external credentials are required to start the app; Supabase features stay
+disabled until `.env` is configured.
 
 ## Dependencies
 
