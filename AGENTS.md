@@ -21,12 +21,19 @@ available with `npm run test:coverage`.
 
 ## Coding Style & Naming Conventions
 
-Use TypeScript with strict checking, two-space indentation, single quotes, and
+Use TypeScript with strict checking, two-space indentation, double quotes, and
 semicolons, matching the existing files. Use PascalCase for React components
 (`KeeplyCard.tsx`), camelCase for functions and variables, and lowercase route
 filenames required by Expo Router. Keep reusable styles near their component
 and use tokens from `src/theme.ts` instead of introducing ad hoc colors or
-spacing.
+spacing. Always use curly braces `{}` for all conditional statements (`if`, `else`, `else if`) and loops, even when the block contains a single statement. Always use curly braces for function bodies. Avoid implicit or brace-less control flow.
+
+## Formatting
+
+Use Prettier as the code formatter. Format files automatically on save (format on save).
+Follow the project's Prettier configuration (.prettierrc or prettier.config.js).
+Do not manually override formatting rules or introduce inconsistent styles.
+Format only the files being modified; avoid unrelated formatting changes.
 
 ## Testing Guidelines
 

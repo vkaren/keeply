@@ -5,9 +5,11 @@ and keeping a history of each time you enjoy them.
 
 ## Current status
 
-Initial foundation built with Expo SDK 58, React Native, TypeScript in strict
-mode, and Expo Router. Includes tab navigation for the library, search, history,
-and profile, plus a Supabase client ready for local configuration.
+Initial library foundation built with Expo SDK 58, React Native, TypeScript in
+strict mode, and Expo Router. Includes tab navigation, a local SQLite data
+model, manual library CRUD, combined filters and sorting, consumption events,
+private notes/context, paginated history, guest mode authentication screens,
+and a public-profile preview.
 
 Type-checking and navigation tests are available through npm scripts.
 
@@ -58,13 +60,13 @@ npm run check
 This runs TypeScript checking followed by the Jest suite in non-interactive
 mode. Each step must pass for the command to succeed.
 
-| Command | Purpose |
-| --- | --- |
-| `npm run typecheck` | Check TypeScript without emitting files. |
-| `npm test` | Run the test suite once. |
-| `npm run test:watch` | Rerun tests as files change. |
-| `npm run test:ci` | Run tests without watch mode, in a single process. |
-| `npm run test:coverage` | Run tests and generate a report in `coverage/`. |
+| Command                 | Purpose                                            |
+| ----------------------- | -------------------------------------------------- |
+| `npm run typecheck`     | Check TypeScript without emitting files.           |
+| `npm test`              | Run the test suite once.                           |
+| `npm run test:watch`    | Rerun tests as files change.                       |
+| `npm run test:ci`       | Run tests without watch mode, in a single process. |
+| `npm run test:coverage` | Run tests and generate a report in `coverage/`.    |
 
 Tests use `jest-expo`, React Native Testing Library, and Expo Router's testing
 helpers. Keep test files under `tests/`, outside `app/`, so they do not become
@@ -80,6 +82,11 @@ or external credentials; they do not replace testing on iOS and Android.
 
 - `app/_layout.tsx`: root navigation layout for Expo Router.
 - `app/(tabs)/`: library, search, history, and profile tab screens.
+- `app/item/`: title detail, title form, and consumption form routes.
+- `app/auth/`: registration, sign-in, and password-recovery UI.
+- `app/share/`: public-profile preview route.
+- `src/data/`: SQLite schema, repositories, validations, dates, and drafts.
+- `src/auth/`: authentication contract and local not-configured adapter.
 - `src/lib/supabase.ts`: optional Supabase client configuration.
 - `app/+not-found.tsx`: fallback screen for unknown routes.
 - `app.json`: Expo configuration and the `keeply://` URL scheme.
@@ -88,8 +95,10 @@ or external credentials; they do not replace testing on iOS and Android.
 - `tests/`: automated tests.
 
 `package-lock.json` is tracked to ensure reproducible installations with `npm ci`.
-No external credentials are required to start the app; Supabase features stay
-disabled until `.env` is configured.
+No external credentials are required to start the local guest experience.
+Supabase authentication, RLS, and cross-device synchronization remain the next
+integration step; the current auth screens expose the contract and validation
+states without sending credentials.
 
 ## Dependencies
 

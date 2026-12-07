@@ -2,12 +2,15 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
 import { I18nProvider, useTranslation } from "../src/i18n";
+import { KeeplyDatabaseProvider } from "../src/data";
 
 export default function RootLayout() {
   return (
-    <I18nProvider>
-      <RootNavigator />
-    </I18nProvider>
+    <KeeplyDatabaseProvider>
+      <I18nProvider>
+        <RootNavigator />
+      </I18nProvider>
+    </KeeplyDatabaseProvider>
   );
 }
 

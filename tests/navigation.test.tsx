@@ -8,7 +8,7 @@ describe('App navigation', () => {
     expect(screen).toHavePathname('/');
     expect(
       screen.getByRole('header', {
-        name: 'Mi biblioteca',
+        name: 'My library',
       }),
     ).toBeOnTheScreen();
   });
@@ -17,15 +17,15 @@ describe('App navigation', () => {
     await renderRouter('./app', { initialUrl: '/missing-page' });
 
     expect(
-      screen.getByRole('header', { name: 'Esta página no existe.' }),
+      screen.getByRole('header', { name: 'This page does not exist.' }),
     ).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByText('Volver al inicio'));
+    await fireEvent.press(screen.getByText('Back to home'));
 
     expect(screen).toHavePathname('/');
     expect(
       screen.getByRole('header', {
-        name: 'Mi biblioteca',
+        name: 'My library',
       }),
     ).toBeOnTheScreen();
   });
