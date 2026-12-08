@@ -9,6 +9,7 @@ const icons = {
   search: "⌕",
   history: "↺",
   profile: "◎",
+  feed: "◌",
 } as const;
 
 export default function TabLayout() {
@@ -62,6 +63,15 @@ export default function TabLayout() {
           title: t("navigation.profile"),
           tabBarIcon: ({ color }) => (
             <Text style={{ color, fontSize: 24 }}>{icons.profile}</Text>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="feed"
+        options={{
+          title: t("social.feed"),
+          tabBarIcon: ({ color }) => (
+            <Text style={{ color, fontSize: 24 }}>{icons.feed}</Text>
           ),
         }}
       />
