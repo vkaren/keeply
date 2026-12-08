@@ -1,6 +1,10 @@
 export type AuthResult =
-  | { ok: true; kind: "verification_sent" | "reset_sent" }
-  | { ok: false; code: "not_configured" | "invalid_credentials" | "unknown" };
+  | { ok: true; kind: "signed_in" | "verification_sent" | "reset_sent" }
+  | {
+      ok: false;
+      code: "not_configured" | "invalid_credentials" | "unknown";
+      message?: string;
+    };
 
 export interface AuthRepository {
   signIn(email: string, password: string): Promise<AuthResult>;

@@ -8,7 +8,7 @@ import {
   KeeplyField,
   KeeplyScreen,
 } from "../../src/components";
-import { notConfiguredAuthRepository } from "../../src/auth";
+import { supabaseAuthRepository } from "../../src/auth";
 import { useTranslation } from "../../src/i18n";
 import { colors, spacing, typography } from "../../src/theme";
 
@@ -27,13 +27,14 @@ export default function ForgotPasswordScreen() {
       return setError(t("auth.invalidEmail"));
     }
 
-    void notConfiguredAuthRepository
-      .requestPasswordReset(email)
-      .then((result) => {
-        setError("");
-        if (result.ok && result.kind === "reset_sent")
-          setMessage(t("auth.resetSent"));
-      });
+    void supabaseAuthRepository.requestPasswordReset(email).then((result) => {
+      setError("");
+      if (result.ok && result.kind === "reset_sent") {
+        setMessage(t("auth.resetSent"));
+      } else if (!result.ok) {
+        setError(result.message ?? t("errors.generic"));
+      }
+    });
   }
 
   return (

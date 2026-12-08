@@ -8,7 +8,7 @@ import {
   KeeplyField,
   KeeplyScreen,
 } from "../../src/components";
-import { notConfiguredAuthRepository } from "../../src/auth";
+import { supabaseAuthRepository } from "../../src/auth";
 import { useTranslation } from "../../src/i18n";
 import { colors, spacing, typography } from "../../src/theme";
 
@@ -24,10 +24,13 @@ export default function SignUpScreen() {
     if (!email || !password || !confirm) return setError(t("auth.required"));
     if (!/^\S+@\S+\.\S+$/.test(email)) return setError(t("auth.invalidEmail"));
     if (password !== confirm) return setError(t("auth.passwordMismatch"));
-    void notConfiguredAuthRepository.signUp(email, password).then((result) => {
+    void supabaseAuthRepository.signUp(email, password).then((result) => {
       setError("");
-      if (result.ok && result.kind === "verification_sent")
+      if (result.ok && result.kind === "verification_sent") {
         setMessage(t("auth.verificationSent"));
+      } else if (!result.ok) {
+        setError(result.message ?? t("errors.generic"));
+      }
     });
   }
 

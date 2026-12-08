@@ -4,3 +4,8 @@ project_id = "keeply"
 enabled = true
 verify_jwt = false
 entrypoint = "./functions/catalog-search/index.ts"
+
+[functions.account-delete]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/account-delete/index.ts"

@@ -8,7 +8,7 @@ import {
   KeeplyField,
   KeeplyScreen,
 } from "../../src/components";
-import { notConfiguredAuthRepository } from "../../src/auth";
+import { supabaseAuthRepository } from "../../src/auth";
 import { useTranslation } from "../../src/i18n";
 import { colors, spacing, typography } from "../../src/theme";
 
@@ -29,10 +29,16 @@ export default function SignInScreen() {
       return setError(t("auth.invalidEmail"));
     }
 
-    void notConfiguredAuthRepository.signIn(email, password).then((result) => {
+    void supabaseAuthRepository.signIn(email, password).then((result) => {
       setError("");
-      if (!result.ok && result.code === "not_configured")
+      if (!result.ok) {
+        setError(result.message ?? t("errors.generic"));
+      } else if (result.kind === "signed_in") {
+        setMessage("");
+        router.replace("/");
+      } else {
         setMessage(t("auth.notConfigured"));
+      }
     });
   }
 
