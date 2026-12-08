@@ -1,0 +1,6 @@
+project_id = "keeply"
+
+[functions.catalog-search]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/catalog-search/index.ts"

@@ -68,6 +68,28 @@ export const translations = {
       placeholder: "Search books, movies, shows…",
       description:
         "Search your catalog and add the next story to your library.",
+      manual: "Add manually",
+      searchAction: "Search catalogs",
+      results: "Catalog results",
+      loading: "Searching catalogs…",
+      empty: "No catalog results found.",
+      retry: "Retry search",
+      setupRequired: "Catalog search is not configured yet.",
+      partialFailure: "Some providers could not be reached.",
+      rateLimited: "A provider is temporarily rate limited.",
+      preview: "Preview result",
+      import: "Add to library",
+      alreadyAdded: "Already in your library",
+      source: "Source",
+    },
+    credits: {
+      title: "Catalog credits",
+      description: "Keeply uses these services to find catalog metadata.",
+      tmdb: "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+      rawg: "Game data provided by RAWG.",
+      openLibrary: "Book metadata provided by Open Library.",
+      jikan:
+        "Anime data provided by Jikan, an unofficial API not affiliated with MyAnimeList.",
     },
     item: {
       addTitle: "Add to your library",
@@ -161,7 +183,8 @@ export const translations = {
       comingSoon: "Profile settings are coming soon.",
       displayName: "Display name",
       publicProfile: "Public profile",
-      publicProfileDescription: "Show your library, tags, and activity publicly.",
+      publicProfileDescription:
+        "Show your library, tags, and activity publicly.",
       save: "Save profile",
       preview: "Preview public profile",
       shareTitle: "Shared Keeply profile",
@@ -261,6 +284,28 @@ export const translations = {
       placeholder: "Busca libros, películas, series…",
       description:
         "Busca en tu catálogo y agrega la próxima historia a tu biblioteca.",
+      manual: "Agregar manualmente",
+      searchAction: "Buscar en catálogos",
+      results: "Resultados de catálogos",
+      loading: "Buscando en catálogos…",
+      empty: "No encontramos resultados en los catálogos.",
+      retry: "Reintentar búsqueda",
+      setupRequired: "La búsqueda de catálogos aún no está configurada.",
+      partialFailure: "No se pudo contactar a algunos proveedores.",
+      rateLimited: "Un proveedor está temporalmente limitado.",
+      preview: "Previsualizar resultado",
+      import: "Agregar a la biblioteca",
+      alreadyAdded: "Ya está en tu biblioteca",
+      source: "Fuente",
+    },
+    credits: {
+      title: "Créditos de catálogos",
+      description: "Keeply usa estos servicios para encontrar metadatos.",
+      tmdb: "Este producto usa la API de TMDB, pero no está respaldado ni certificado por TMDB.",
+      rawg: "Datos de juegos proporcionados por RAWG.",
+      openLibrary: "Metadatos de libros proporcionados por Open Library.",
+      jikan:
+        "Datos de anime proporcionados por Jikan, una API no oficial no afiliada a MyAnimeList.",
     },
     item: {
       addTitle: "Agregar a tu biblioteca",
@@ -355,7 +400,8 @@ export const translations = {
       comingSoon: "La configuración del perfil llegará pronto.",
       displayName: "Nombre visible",
       publicProfile: "Perfil público",
-      publicProfileDescription: "Muestra tu biblioteca, etiquetas y actividad públicamente.",
+      publicProfileDescription:
+        "Muestra tu biblioteca, etiquetas y actividad públicamente.",
       save: "Guardar perfil",
       preview: "Previsualizar perfil público",
       shareTitle: "Perfil compartido de Keeply",
@@ -372,7 +418,8 @@ export const translations = {
       sendReset: "Enviar enlace",
       verificationSent: "Revisa tu correo para verificar tu cuenta.",
       resetSent: "Si el correo existe, enviaremos un enlace de recuperación.",
-      notConfigured: "La autenticación en línea se conectará en una tarea posterior.",
+      notConfigured:
+        "La autenticación en línea se conectará en una tarea posterior.",
       passwordMismatch: "Las contraseñas no coinciden.",
       invalidEmail: "Escribe un correo válido.",
       required: "Este campo es obligatorio.",
@@ -392,5 +439,7 @@ type TranslationSections = keyof typeof translations.en;
 
 export type Locale = keyof typeof translations;
 export type TranslationKey = {
-  [Section in TranslationSections]: `${Section}.${keyof (typeof translations.en)[Section] & string}`;
+  [
+    Section in TranslationSections
+  ]: `${Section}.${keyof (typeof translations.en)[Section] & string}`;
 }[TranslationSections];

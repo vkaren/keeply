@@ -67,6 +67,7 @@ mode. Each step must pass for the command to succeed.
 | `npm run test:watch`    | Rerun tests as files change.                       |
 | `npm run test:ci`       | Run tests without watch mode, in a single process. |
 | `npm run test:coverage` | Run tests and generate a report in `coverage/`.    |
+| `npm run format:check`  | Check Prettier formatting for this feature.        |
 
 Tests use `jest-expo`, React Native Testing Library, and Expo Router's testing
 helpers. Keep test files under `tests/`, outside `app/`, so they do not become
@@ -82,10 +83,13 @@ or external credentials; they do not replace testing on iOS and Android.
 
 - `app/_layout.tsx`: root navigation layout for Expo Router.
 - `app/(tabs)/`: library, search, history, and profile tab screens.
+- `app/catalog/`: catalog result preview and import routes.
 - `app/item/`: title detail, title form, and consumption form routes.
 - `app/auth/`: registration, sign-in, and password-recovery UI.
 - `app/share/`: public-profile preview route.
 - `src/data/`: SQLite schema, repositories, validations, dates, and drafts.
+- `src/catalog/`: normalized catalog contracts and client.
+- `supabase/functions/catalog-search/`: provider proxy Edge Function.
 - `src/auth/`: authentication contract and local not-configured adapter.
 - `src/lib/supabase.ts`: optional Supabase client configuration.
 - `app/+not-found.tsx`: fallback screen for unknown routes.
@@ -99,6 +103,20 @@ No external credentials are required to start the local guest experience.
 Supabase authentication, RLS, and cross-device synchronization remain the next
 integration step; the current auth screens expose the contract and validation
 states without sending credentials.
+
+### Catalog providers
+
+Catalog searches run through the `catalog-search` Supabase Edge Function. Do
+not add provider keys to the Expo app or to `.env`. Configure these secrets in
+Supabase instead:
+
+- `TMDB_READ_ACCESS_TOKEN`
+- `RAWG_API_KEY`
+
+Open Library and Jikan do not use application keys in Keeply. The app displays
+provider credits from the Profile screen and stores each provider identifier
+and source URL with imported titles. If a provider is unavailable or
+rate-limited, Keeply keeps the other results and offers a retry.
 
 ## Dependencies
 

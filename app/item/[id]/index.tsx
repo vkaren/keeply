@@ -143,6 +143,12 @@ export default function ItemDetailScreen() {
         {item.notesPrivate ? (
           <Text style={styles.privateNote}>{item.notesPrivate}</Text>
         ) : null}
+        {item.source ? (
+          <Text style={styles.caption}>
+            {t("search.source")}: {item.source.provider} ·{" "}
+            {item.source.sourceUrl}
+          </Text>
+        ) : null}
       </KeeplyCard>
       <View style={styles.actions}>
         <KeeplyButton onPress={() => router.push(`/item/${item.id}/consume`)}>

@@ -43,6 +43,12 @@ export type Profile = {
   updatedAt: string;
 };
 
+export type CatalogSource = {
+  provider: string;
+  externalId: string;
+  sourceUrl: string;
+};
+
 export type LibraryItem = {
   id: string;
   title: string;
@@ -59,6 +65,8 @@ export type LibraryItem = {
   consumptionCount: number;
   firstConsumedOn: string | null;
   lastConsumedOn: string | null;
+  coverUrl: string | null;
+  source: CatalogSource | null;
 };
 
 export type ConsumptionEvent = {
@@ -110,6 +118,8 @@ export type CreateLibraryItemInput = {
   rating?: number | null;
   tags?: string[];
   notesPrivate?: string;
+  coverUrl?: string | null;
+  source?: CatalogSource | null;
 };
 
 export type CreateConsumptionInput = {
@@ -136,6 +146,8 @@ export type PublicLibraryItem = Pick<
   | "consumptionCount"
   | "firstConsumedOn"
   | "lastConsumedOn"
+  | "coverUrl"
+  | "source"
 >;
 
 export type PublicProfile = {

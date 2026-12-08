@@ -85,6 +85,9 @@ export default function ProfileScreen() {
       >
         {t("profile.preview")}
       </KeeplyButton>
+      <KeeplyButton onPress={() => router.push("/credits")} variant="secondary">
+        {t("credits.title")}
+      </KeeplyButton>
     </KeeplyScreen>
   );
 }

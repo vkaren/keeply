@@ -16,6 +16,8 @@
     "test:watch": "jest --watchAll",
     "test:ci": "jest --ci --runInBand",
     "test:coverage": "jest --coverage --runInBand",
+    "format": "prettier --write \"README.md\" \"app/(tabs)/profile.tsx\" \"app/(tabs)/search.tsx\" \"app/item/[id]/index.tsx\" \"app/catalog/preview.tsx\" \"app/credits.tsx\" \"src/catalog/**/*.ts\" \"src/data/library-query.ts\" \"src/data/repository.ts\" \"src/data/schema.ts\" \"src/data/types.ts\" \"src/i18n/translations.ts\" \"tests/catalog.test.ts\" \"tsconfig.json\"",
+    "format:check": "prettier --check \"README.md\" \"app/(tabs)/profile.tsx\" \"app/(tabs)/search.tsx\" \"app/item/[id]/index.tsx\" \"app/catalog/preview.tsx\" \"app/credits.tsx\" \"src/catalog/**/*.ts\" \"src/data/library-query.ts\" \"src/data/repository.ts\" \"src/data/schema.ts\" \"src/data/types.ts\" \"src/i18n/translations.ts\" \"tests/catalog.test.ts\" \"tsconfig.json\"",
     "check": "npm run typecheck && npm run test:ci"
   },
   "dependencies": {
@@ -44,6 +46,7 @@
     "@types/react": "~19.3.0",
     "jest": "^30.5.2",
     "jest-expo": "~58.0.16",
+    "prettier": "^3.10.2",
     "test-renderer": "1.3.0",
     "typescript": "~6.0.3"
   }

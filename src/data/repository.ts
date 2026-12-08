@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
 import { LOCAL_PROFILE_ID } from "./schema";
+import { listLibraryItems } from "./library-query";
 import {
   normalizeTags,
   validateConsumption,
@@ -10,33 +11,12 @@ import type {
   ConsumptionEvent,
   CreateConsumptionInput,
   CreateLibraryItemInput,
-  LibraryFilters,
   LibraryItem,
-  LibraryQuery,
-  LibrarySort,
   MediaType,
   PagedResult,
   Profile,
   PublicProfile,
 } from "./types";
-
-type LibraryRow = {
-  id: string;
-  title: string;
-  type: MediaType;
-  status: LibraryItem["status"];
-  progress_value: number | null;
-  progress_total: number | null;
-  progress_unit: LibraryItem["progressUnit"];
-  rating: number | null;
-  added_at: string;
-  updated_at: string;
-  tags: string;
-  notes_private?: string;
-  consumption_count: number;
-  first_consumed_on: string | null;
-  last_consumed_on: string | null;
-};
 
 type ConsumptionRow = {
   id: string;
@@ -51,14 +31,6 @@ type ConsumptionRow = {
   type: MediaType;
 };
 
-const SORT_COLUMNS: Record<LibrarySort, string> = {
-  title: "title COLLATE NOCASE",
-  added_at: "li.added_at",
-  activity: "last_consumed_on",
-  rating: "li.rating",
-  consumption_count: "consumption_count",
-};
-
 function id() {
   const randomUUID = globalThis.crypto?.randomUUID;
   return randomUUID
@@ -68,26 +40,6 @@ function id() {
 
 function now() {
   return new Date().toISOString();
-}
-
-function toLibraryItem(row: LibraryRow): LibraryItem {
-  return {
-    id: row.id,
-    title: row.title,
-    type: row.type,
-    status: row.status,
-    progressValue: row.progress_value,
-    progressTotal: row.progress_total,
-    progressUnit: row.progress_unit,
-    rating: row.rating,
-    tags: row.tags ? row.tags.split(",").filter(Boolean) : [],
-    notesPrivate: row.notes_private ?? "",
-    addedAt: row.added_at,
-    updatedAt: row.updated_at,
-    consumptionCount: Number(row.consumption_count ?? 0),
-    firstConsumedOn: row.first_consumed_on,
-    lastConsumedOn: row.last_consumed_on,
-  };
 }
 
 function toConsumptionEvent(row: ConsumptionRow): ConsumptionEvent {
@@ -102,112 +54,6 @@ function toConsumptionEvent(row: ConsumptionRow): ConsumptionEvent {
     updatedAt: row.updated_at,
     title: row.title,
     type: row.type,
-  };
-}
-
-function addFilter(
-  filters: LibraryFilters | undefined,
-  conditions: string[],
-  params: Array<string | number | null>,
-) {
-  if (!filters) return;
-
-  if (filters.query?.trim()) {
-    conditions.push("LOWER(title) LIKE LOWER(?)");
-    params.push(`%${filters.query.trim()}%`);
-  }
-  if (filters.types?.length) {
-    conditions.push(`t.type IN (${filters.types.map(() => "?").join(", ")})`);
-    params.push(...filters.types);
-  }
-  if (filters.statuses?.length) {
-    conditions.push(
-      `li.status IN (${filters.statuses.map(() => "?").join(", ")})`,
-    );
-    params.push(...filters.statuses);
-  }
-  if (filters.minRating !== undefined) {
-    conditions.push("li.rating >= ?");
-    params.push(filters.minRating);
-  }
-  if (filters.maxRating !== undefined) {
-    conditions.push("li.rating <= ?");
-    params.push(filters.maxRating);
-  }
-  if (filters.consumed === "consumed") {
-    conditions.push(
-      "EXISTS (SELECT 1 FROM consumption_events c2 WHERE c2.library_item_id = li.id)",
-    );
-  } else if (filters.consumed === "never") {
-    conditions.push(
-      "NOT EXISTS (SELECT 1 FROM consumption_events c2 WHERE c2.library_item_id = li.id)",
-    );
-  }
-  for (const tag of filters.tags ?? []) {
-    conditions.push(
-      `EXISTS (
-        SELECT 1 FROM library_item_tags fit
-        JOIN tags ft ON ft.id = fit.tag_id
-        WHERE fit.library_item_id = li.id AND ft.normalized_name = ?
-      )`,
-    );
-    params.push(tag.trim().toLocaleLowerCase());
-  }
-}
-
-function buildLibraryQuery(query: LibraryQuery = {}) {
-  const conditions = ["li.profile_id = ?"];
-  const params: Array<string | number | null> = [LOCAL_PROFILE_ID];
-  addFilter(query.filters, conditions, params);
-  const where = conditions.join(" AND ");
-  const order = SORT_COLUMNS[query.sort ?? "added_at"];
-  const direction = query.descending === false ? "ASC" : "DESC";
-  const sql = `
-    SELECT
-      li.id,
-      t.title,
-      t.type,
-      li.status,
-      li.progress_value,
-      li.progress_total,
-      li.progress_unit,
-      li.rating,
-      li.added_at,
-      li.updated_at,
-      COALESCE(pln.notes_private, '') AS notes_private,
-      COALESCE(GROUP_CONCAT(DISTINCT tg.name), '') AS tags,
-      COUNT(DISTINCT ce.id) AS consumption_count,
-      MIN(ce.consumed_on) AS first_consumed_on,
-      MAX(ce.consumed_on) AS last_consumed_on
-    FROM library_items li
-    JOIN titles t ON t.id = li.title_id
-    LEFT JOIN private_library_notes pln ON pln.library_item_id = li.id
-    LEFT JOIN library_item_tags lit ON lit.library_item_id = li.id
-    LEFT JOIN tags tg ON tg.id = lit.tag_id
-    LEFT JOIN consumption_events ce ON ce.library_item_id = li.id
-    WHERE ${where}
-    GROUP BY li.id, t.title, t.type, pln.notes_private
-    ORDER BY ${order} ${direction}, li.id ASC
-  `;
-  return { sql, params };
-}
-
-export async function listLibraryItems(
-  db: SQLiteDatabase,
-  query: LibraryQuery = {},
-): Promise<PagedResult<LibraryItem>> {
-  const { sql, params } = buildLibraryQuery(query);
-  const rows = await db.getAllAsync<LibraryRow>(sql, params);
-  const page = query.page ?? 1;
-  const pageSize = query.pageSize ?? 20;
-  const start = (page - 1) * pageSize;
-  const items = rows.slice(start, start + pageSize).map(toLibraryItem);
-  return {
-    items,
-    page,
-    pageSize,
-    hasMore: start + pageSize < rows.length,
-    total: rows.length,
   };
 }
 
@@ -256,12 +102,16 @@ export async function createLibraryItem(
   const timestamp = now();
   await db.withTransactionAsync(async () => {
     await db.runAsync(
-      "INSERT INTO titles (id, owner_id, title, type, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO titles (id, owner_id, title, type, cover_url, source_provider, source_id, source_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         titleId,
         LOCAL_PROFILE_ID,
         input.title.trim(),
         input.type,
+        input.coverUrl ?? null,
+        input.source?.provider ?? null,
+        input.source?.externalId ?? null,
+        input.source?.sourceUrl ?? null,
         timestamp,
         timestamp,
       ],
@@ -304,13 +154,19 @@ export async function updateLibraryItem(
     "SELECT title_id FROM library_items WHERE id = ? AND profile_id = ?",
     [itemId, LOCAL_PROFILE_ID],
   );
-  if (!existing) throw new Error("El elemento no existe.");
+  if (!existing) throw new Error("The item does not exist.");
 
   const timestamp = now();
   await db.withTransactionAsync(async () => {
     await db.runAsync(
-      "UPDATE titles SET title = ?, type = ?, updated_at = ? WHERE id = ?",
-      [input.title.trim(), input.type, timestamp, existing.title_id],
+      "UPDATE titles SET title = ?, type = ?, cover_url = COALESCE(?, cover_url), updated_at = ? WHERE id = ?",
+      [
+        input.title.trim(),
+        input.type,
+        input.coverUrl ?? null,
+        timestamp,
+        existing.title_id,
+      ],
     );
     await db.runAsync(
       `UPDATE library_items SET status = ?, progress_value = ?, progress_total = ?, progress_unit = ?, rating = ?, updated_at = ? WHERE id = ?`,
@@ -338,6 +194,21 @@ export async function deleteLibraryItem(db: SQLiteDatabase, itemId: string) {
     "DELETE FROM library_items WHERE id = ? AND profile_id = ?",
     [itemId, LOCAL_PROFILE_ID],
   );
+}
+
+export async function findLibraryItemBySource(
+  db: SQLiteDatabase,
+  provider: string,
+  externalId: string,
+) {
+  const row = await db.getFirstAsync<{ id: string }>(
+    `SELECT li.id
+     FROM library_items li
+     JOIN titles t ON t.id = li.title_id
+     WHERE li.profile_id = ? AND t.source_provider = ? AND t.source_id = ?`,
+    [LOCAL_PROFILE_ID, provider, externalId],
+  );
+  return row ? getLibraryItem(db, row.id) : null;
 }
 
 export async function listConsumptionEvents(
@@ -414,7 +285,7 @@ export async function createConsumption(
   const event = (await listConsumptionEvents(db, input.libraryItemId)).find(
     (item) => item.id === eventId,
   );
-  if (!event) throw new Error("No se pudo guardar el consumo.");
+  if (!event) throw new Error("The consumption event could not be saved.");
   return event;
 }
 
@@ -466,7 +337,7 @@ export async function getProfile(db: SQLiteDatabase): Promise<Profile> {
     created_at: string;
     updated_at: string;
   }>("SELECT * FROM profiles WHERE id = ?", [LOCAL_PROFILE_ID]);
-  if (!row) throw new Error("No se encontró el perfil local.");
+  if (!row) throw new Error("The local profile could not be found.");
   return {
     id: row.id,
     displayName: row.display_name,

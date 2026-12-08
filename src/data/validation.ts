@@ -18,15 +18,15 @@ export function validateLibraryItem(
   const title = input.title.trim();
 
   if (!title) {
-    errors.title = "El título es obligatorio.";
+    errors.title = "Title is required.";
   }
 
   if (!MEDIA_TYPES.includes(input.type)) {
-    errors.type = "Categoría no válida.";
+    errors.type = "Category is invalid.";
   }
 
   if (!ITEM_STATUSES.includes(input.status)) {
-    errors.status = "Estado no válido.";
+    errors.status = "Status is invalid.";
   }
 
   if (input.rating !== null && input.rating !== undefined) {
@@ -35,19 +35,19 @@ export function validateLibraryItem(
       input.rating < 0 ||
       input.rating > 5
     ) {
-      errors.rating = "La valoración debe estar entre 0 y 5.";
+      errors.rating = "Rating must be between 0 and 5.";
     }
   }
 
   if (input.progressValue !== null && input.progressValue !== undefined) {
     if (!Number.isFinite(input.progressValue) || input.progressValue < 0) {
-      errors.progressValue = "El progreso debe ser un número positivo.";
+      errors.progressValue = "Progress must be a positive number.";
     }
   }
 
   if (input.progressTotal !== null && input.progressTotal !== undefined) {
     if (!Number.isFinite(input.progressTotal) || input.progressTotal <= 0) {
-      errors.progressTotal = "El total debe ser mayor que cero.";
+      errors.progressTotal = "Total progress must be greater than zero.";
     }
   }
 
@@ -58,11 +58,11 @@ export function validateLibraryItem(
     input.progressTotal !== undefined &&
     input.progressValue > input.progressTotal
   ) {
-    errors.progressValue = "El progreso no puede superar el total.";
+    errors.progressValue = "Progress cannot exceed the total.";
   }
 
   if (input.progressUnit && !PROGRESS_UNITS.includes(input.progressUnit)) {
-    errors.progressUnit = "Unidad de progreso no válida.";
+    errors.progressUnit = "Progress unit is invalid.";
   }
 
   return { valid: Object.keys(errors).length === 0, errors };
@@ -73,7 +73,7 @@ export function validateConsumption(
 ): ValidationResult {
   const errors: Partial<Record<string, string>> = {};
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.consumedOn)) {
-    errors.consumedOn = "Usa una fecha válida con formato AAAA-MM-DD.";
+    errors.consumedOn = "Use a valid date in YYYY-MM-DD format.";
   }
 
   if (input.rating !== null && input.rating !== undefined) {
@@ -82,7 +82,7 @@ export function validateConsumption(
       input.rating < 0 ||
       input.rating > 5
     ) {
-      errors.rating = "La valoración debe estar entre 0 y 5.";
+      errors.rating = "Rating must be between 0 and 5.";
     }
   }
 

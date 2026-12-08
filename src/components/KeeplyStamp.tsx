@@ -9,7 +9,7 @@ type KeeplyStampProps = {
 
 export function KeeplyStamp({
   count,
-  label = "repeticiones",
+  label = "repetitions",
 }: KeeplyStampProps) {
   return (
     <View

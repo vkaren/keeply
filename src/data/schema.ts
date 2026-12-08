@@ -10,21 +10,18 @@ export async function initializeDatabase(db: SQLiteDatabase) {
   );
 
   if (!version) {
-    throw new Error("No se pudo leer la versión de la base de datos.");
+    throw new Error("Could not read the database schema version.");
   }
 
-  if (version.user_version > 1) {
+  if (version.user_version > 2) {
     throw new Error(
-      "La base de datos es más nueva que esta versión de Keeply.",
+      "The database schema is newer than this version of Keeply.",
     );
   }
 
-  if (version.user_version === 1) {
-    return;
-  }
-
-  await db.withTransactionAsync(async () => {
-    await db.execAsync(`
+  if (version.user_version === 0) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
       CREATE TABLE IF NOT EXISTS profiles (
         id TEXT PRIMARY KEY NOT NULL,
         display_name TEXT NOT NULL,
@@ -117,5 +114,25 @@ export async function initializeDatabase(db: SQLiteDatabase) {
 
       PRAGMA user_version = 1;
     `);
-  });
+    });
+  }
+
+  if (version.user_version < 2) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        ALTER TABLE titles ADD COLUMN cover_url TEXT;
+        ALTER TABLE titles ADD COLUMN source_provider TEXT;
+        ALTER TABLE titles ADD COLUMN source_id TEXT;
+        ALTER TABLE titles ADD COLUMN source_url TEXT;
+      `);
+      await db.execAsync(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_titles_source ON titles(source_provider, source_id) WHERE source_provider IS NOT NULL AND source_id IS NOT NULL;",
+      );
+      await db.execAsync("PRAGMA user_version = 2;");
+    });
+  } else {
+    await db.execAsync(
+      "CREATE UNIQUE INDEX IF NOT EXISTS idx_titles_source ON titles(source_provider, source_id) WHERE source_provider IS NOT NULL AND source_id IS NOT NULL;",
+    );
+  }
 }

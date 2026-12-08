@@ -12,7 +12,7 @@ export function parseDateKey(value: string) {
   return new Date(year, month - 1, day);
 }
 
-export function formatDateKey(value: string, locale = "es") {
+export function formatDateKey(value: string, locale = "en") {
   return new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "short",
@@ -20,7 +20,7 @@ export function formatDateKey(value: string, locale = "es") {
   }).format(parseDateKey(value));
 }
 
-export function elapsedFrom(value: string, now = new Date(), locale = "es") {
+export function elapsedFrom(value: string, now = new Date(), locale = "en") {
   const start = parseDateKey(value);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const days = Math.max(
