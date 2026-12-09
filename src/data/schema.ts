@@ -13,7 +13,7 @@ export async function initializeDatabase(db: SQLiteDatabase) {
     throw new Error("Could not read the database schema version.");
   }
 
-  if (version.user_version > 2) {
+  if (version.user_version > 3) {
     throw new Error(
       "The database schema is newer than this version of Keeply.",
     );
@@ -134,5 +134,23 @@ export async function initializeDatabase(db: SQLiteDatabase) {
     await db.execAsync(
       "CREATE UNIQUE INDEX IF NOT EXISTS idx_titles_source ON titles(source_provider, source_id) WHERE source_provider IS NOT NULL AND source_id IS NOT NULL;",
     );
+  }
+
+  if (version.user_version < 3) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS sync_mutations (
+          id TEXT PRIMARY KEY NOT NULL,
+          operation TEXT NOT NULL,
+          payload TEXT NOT NULL,
+          attempts INTEGER NOT NULL DEFAULT 0,
+          last_error TEXT,
+          created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_sync_mutations_created
+          ON sync_mutations(created_at ASC);
+        PRAGMA user_version = 3;
+      `);
+    });
   }
 }
