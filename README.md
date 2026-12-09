@@ -11,6 +11,12 @@ model, manual library CRUD, combined filters and sorting, consumption events,
 private notes/context, paginated history, guest mode authentication screens,
 and a public-profile preview.
 
+The social foundation now includes Supabase authentication, remote profiles,
+username search, follows, public activity feed, public/private lists, blocking,
+report submission, generated avatars, and account lifecycle actions. SQLite
+continues to provide the local guest database and a queue for offline social
+mutations.
+
 Type-checking and navigation tests are available through npm scripts.
 
 ## Requirements
@@ -33,9 +39,47 @@ npm start
 ### Supabase environment
 
 Copy `.env.example` to `.env` and replace the placeholder values with the
-project URL and anon key from Supabase. Expo only exposes variables prefixed
-with `EXPO_PUBLIC_` to application code. The local `.env` file is ignored by
-Git; never put service-role keys or other private secrets in the app.
+project URL and either the publishable key or legacy anon key from Supabase.
+Expo only exposes variables prefixed with `EXPO_PUBLIC_` to application code.
+The local `.env` file is ignored by Git; never put secret or service-role keys
+in the app.
+
+### Supabase project setup
+
+The repository contains the database migration and Edge Functions needed for
+authentication, profiles, social features, account deletion, and catalog
+search. Run these commands from the project root after installing the
+Supabase CLI:
+
+```sh
+supabase login
+supabase link YOUR_PROJECT_REF
+supabase db push --remote --dry-run
+supabase db push --remote
+```
+
+Configure the catalog provider secrets in Supabase Edge Function Secrets. Do
+not put these values in the Expo `.env` file:
+
+```sh
+supabase secrets set TMDB_READ_ACCESS_TOKEN=YOUR_TMDB_TOKEN
+supabase secrets set RAWG_API_KEY=YOUR_RAWG_KEY
+```
+
+Deploy the functions after setting their secrets:
+
+```sh
+supabase functions deploy catalog-search
+supabase functions deploy account-delete
+```
+
+Supabase injects `SUPABASE_URL` and its publishable/anon keys into hosted Edge
+Functions. The account deletion function accepts the current publishable-key
+format and the legacy anon-key format.
+
+In Supabase Authentication settings, enable the Email provider and configure
+email confirmation and redirect URLs for the environments where Keeply runs.
+The password recovery flow uses the `keeply://auth/reset-password` redirect.
 
 Use the development server to open the app on a device.
 You can also use these commands:
@@ -90,7 +134,10 @@ or external credentials; they do not replace testing on iOS and Android.
 - `src/data/`: SQLite schema, repositories, validations, dates, and drafts.
 - `src/catalog/`: normalized catalog contracts and client.
 - `supabase/functions/catalog-search/`: provider proxy Edge Function.
+- `supabase/functions/account-delete/`: authenticated account deletion function.
+- `supabase/migrations/`: Supabase schema and RLS migrations.
 - `src/auth/`: authentication contract and local not-configured adapter.
+- `src/social/`: remote profiles, follows, lists, feed, blocks, reports, and account APIs.
 - `src/lib/supabase.ts`: optional Supabase client configuration.
 - `app/+not-found.tsx`: fallback screen for unknown routes.
 - `app.json`: Expo configuration and the `keeply://` URL scheme.
@@ -99,10 +146,9 @@ or external credentials; they do not replace testing on iOS and Android.
 - `tests/`: automated tests.
 
 `package-lock.json` is tracked to ensure reproducible installations with `npm ci`.
-No external credentials are required to start the local guest experience.
-Supabase authentication, RLS, and cross-device synchronization remain the next
-integration step; the current auth screens expose the contract and validation
-states without sending credentials.
+No external credentials are required to start the local guest experience, but
+Supabase configuration is required for authentication, social features, and
+catalog search.
 
 ### Catalog providers
 
