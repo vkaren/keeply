@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import {
   isCatalogSearchResponse,
   type CatalogSearchRequest,
@@ -21,6 +22,25 @@ export class CatalogClientError extends Error {
   }
 }
 
+async function getFunctionErrorMessage(error: unknown) {
+  if (error instanceof FunctionsHttpError) {
+    try {
+      const body = (await error.context.json()) as {
+        error?: string;
+        providers?: Array<{ message?: string }>;
+      };
+      const providerMessage = body.providers
+        ?.map((provider) => provider.message)
+        .find((message): message is string => Boolean(message));
+      return body.error ?? providerMessage ?? error.message;
+    } catch {
+      return error.message;
+    }
+  }
+
+  return error instanceof Error ? error.message : "Catalog search failed.";
+}
+
 export async function searchCatalog(
   request: CatalogSearchRequest,
 ): Promise<CatalogSearchResponse> {
@@ -37,7 +57,10 @@ export async function searchCatalog(
   });
 
   if (error) {
-    throw new CatalogClientError("request_failed", error.message);
+    throw new CatalogClientError(
+      "request_failed",
+      await getFunctionErrorMessage(error),
+    );
   }
 
   if (!isCatalogSearchResponse(data)) {
