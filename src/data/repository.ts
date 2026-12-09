@@ -32,9 +32,9 @@ type ConsumptionRow = {
 };
 
 function id() {
-  const randomUUID = globalThis.crypto?.randomUUID;
-  return randomUUID
-    ? randomUUID()
+  const cryptoObject = globalThis.crypto;
+  return cryptoObject && typeof cryptoObject.randomUUID === "function"
+    ? cryptoObject.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
@@ -190,10 +190,13 @@ export async function updateLibraryItem(
 }
 
 export async function deleteLibraryItem(db: SQLiteDatabase, itemId: string) {
-  await db.runAsync(
+  const result = await db.runAsync(
     "DELETE FROM library_items WHERE id = ? AND profile_id = ?",
     [itemId, LOCAL_PROFILE_ID],
   );
+  if (result.changes === 0) {
+    throw new Error("The item does not exist or has already been removed.");
+  }
 }
 
 export async function findLibraryItemBySource(

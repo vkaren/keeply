@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 
@@ -31,6 +31,14 @@ export default function ItemDetailScreen() {
   const [item, setItem] = useState<LibraryItem | null>(null);
   const [events, setEvents] = useState<ConsumptionEvent[]>([]);
   const [error, setError] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [confirmingEventId, setConfirmingEventId] = useState<string | null>(
+    null,
+  );
+  const [deletingEventId, setDeletingEventId] = useState<string | null>(null);
+  const [eventDeleteError, setEventDeleteError] = useState("");
 
   const load = useCallback(async () => {
     if (!itemId) return;
@@ -53,37 +61,40 @@ export default function ItemDetailScreen() {
     }, [load]),
   );
 
-  const confirmDelete = () => {
-    Alert.alert(t("item.removeFromLibrary"), t("item.deleteConfirm"), [
-      { text: t("common.cancel"), style: "cancel" },
-      {
-        text: t("common.delete"),
-        style: "destructive",
-        onPress: async () => {
-          await deleteLibraryItem(db, itemId);
-          router.replace("/");
-        },
-      },
-    ]);
-  };
+  async function removeItem() {
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await deleteLibraryItem(db, itemId);
+      router.replace("/");
+    } catch (deleteException) {
+      setDeleteError(
+        deleteException instanceof Error
+          ? deleteException.message
+          : t("errors.generic"),
+      );
+    } finally {
+      setDeleting(false);
+    }
+  }
 
-  const removeEvent = (eventId: string) => {
-    Alert.alert(
-      t("item.deleteConsumption"),
-      t("item.deleteConsumptionConfirm"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("common.delete"),
-          style: "destructive",
-          onPress: async () => {
-            await deleteConsumption(db, eventId);
-            await load();
-          },
-        },
-      ],
-    );
-  };
+  async function removeEvent(eventId: string) {
+    setDeletingEventId(eventId);
+    setEventDeleteError("");
+    try {
+      await deleteConsumption(db, eventId);
+      setConfirmingEventId(null);
+      await load();
+    } catch (deleteException) {
+      setEventDeleteError(
+        deleteException instanceof Error
+          ? deleteException.message
+          : t("errors.generic"),
+      );
+    } finally {
+      setDeletingEventId(null);
+    }
+  }
 
   if (error) {
     return (
@@ -160,10 +171,36 @@ export default function ItemDetailScreen() {
         >
           {t("common.edit")}
         </KeeplyButton>
-        <Pressable onPress={confirmDelete}>
-          <Text style={styles.delete}>{t("item.removeFromLibrary")}</Text>
-        </Pressable>
+        {!confirmingDelete ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setDeleteError("");
+              setConfirmingDelete(true);
+            }}
+          >
+            <Text style={styles.delete}>{t("item.removeFromLibrary")}</Text>
+          </Pressable>
+        ) : null}
       </View>
+      {confirmingDelete ? (
+        <KeeplyCard>
+          <Text style={styles.body}>{t("item.deleteConfirm")}</Text>
+          {deleteError ? <Text style={styles.error}>{deleteError}</Text> : null}
+          <View style={styles.confirmationActions}>
+            <KeeplyButton
+              disabled={deleting}
+              onPress={() => setConfirmingDelete(false)}
+              variant="secondary"
+            >
+              {t("common.cancel")}
+            </KeeplyButton>
+            <KeeplyButton disabled={deleting} onPress={() => void removeItem()}>
+              {deleting ? t("common.loading") : t("common.delete")}
+            </KeeplyButton>
+          </View>
+        </KeeplyCard>
+      ) : null}
       <Text style={styles.section}>{t("history.timeline")}</Text>
       {events.length === 0 ? (
         <Text style={styles.body}>{t("item.noHistory")}</Text>
@@ -192,10 +229,45 @@ export default function ItemDetailScreen() {
             >
               <Text style={styles.link}>{t("common.edit")}</Text>
             </Pressable>
-            <Pressable onPress={() => removeEvent(event.id)}>
-              <Text style={styles.delete}>{t("common.delete")}</Text>
-            </Pressable>
+            {confirmingEventId !== event.id ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setEventDeleteError("");
+                  setConfirmingEventId(event.id);
+                }}
+              >
+                <Text style={styles.delete}>{t("common.delete")}</Text>
+              </Pressable>
+            ) : null}
           </View>
+          {confirmingEventId === event.id ? (
+            <View style={styles.confirmation}>
+              <Text style={styles.body}>
+                {t("item.deleteConsumptionConfirm")}
+              </Text>
+              {eventDeleteError ? (
+                <Text style={styles.error}>{eventDeleteError}</Text>
+              ) : null}
+              <View style={styles.confirmationActions}>
+                <KeeplyButton
+                  disabled={deletingEventId === event.id}
+                  onPress={() => setConfirmingEventId(null)}
+                  variant="secondary"
+                >
+                  {t("common.cancel")}
+                </KeeplyButton>
+                <KeeplyButton
+                  disabled={deletingEventId === event.id}
+                  onPress={() => void removeEvent(event.id)}
+                >
+                  {deletingEventId === event.id
+                    ? t("common.loading")
+                    : t("common.delete")}
+                </KeeplyButton>
+              </View>
+            </View>
+          ) : null}
         </KeeplyCard>
       ))}
     </KeeplyScreen>
@@ -213,6 +285,8 @@ const styles = StyleSheet.create({
   stats: { flexDirection: "row", alignItems: "center", gap: spacing.xl },
   statCopy: { flex: 1, gap: spacing.sm },
   actions: { gap: spacing.md },
+  confirmation: { gap: spacing.md },
+  confirmationActions: { gap: spacing.md },
   delete: { ...typography.label, color: colors.danger, textAlign: "center" },
   eventHeader: {
     flexDirection: "row",
