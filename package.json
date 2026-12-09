@@ -16,12 +16,12 @@
     "test:watch": "jest --watchAll",
     "test:ci": "jest --ci --runInBand",
     "test:coverage": "jest --coverage --runInBand",
-    "format": "prettier --write \"README.md\" \"app/(tabs)/profile.tsx\" \"app/(tabs)/search.tsx\" \"app/item/[id]/index.tsx\" \"app/catalog/preview.tsx\" \"app/credits.tsx\" \"src/catalog/**/*.ts\" \"src/data/library-query.ts\" \"src/data/repository.ts\" \"src/data/schema.ts\" \"src/data/types.ts\" \"src/i18n/translations.ts\" \"tests/catalog.test.ts\" \"tsconfig.json\"",
-    "format:check": "prettier --check \"README.md\" \"app/(tabs)/profile.tsx\" \"app/(tabs)/search.tsx\" \"app/item/[id]/index.tsx\" \"app/catalog/preview.tsx\" \"app/credits.tsx\" \"src/catalog/**/*.ts\" \"src/data/library-query.ts\" \"src/data/repository.ts\" \"src/data/schema.ts\" \"src/data/types.ts\" \"src/i18n/translations.ts\" \"tests/catalog.test.ts\" \"tsconfig.json\"",
+    "format": "prettier --write \"README.md\" \"app/(tabs)/profile.tsx\" \"app/(tabs)/feed.tsx\" \"app/(tabs)/search.tsx\" app/auth/sign-in.tsx app/auth/sign-up.tsx app/auth/forgot-password.tsx \"app/item/[id]/index.tsx\" \"app/catalog/preview.tsx\" \"app/credits.tsx\" app/social/users.tsx app/social/lists.tsx src/auth/repository.ts src/auth/supabase-repository.ts \"src/catalog/**/*.ts\" src/data/index.ts src/data/library-query.ts src/data/repository.ts src/data/schema.ts src/data/sync.ts src/data/types.ts src/data/dates.ts src/data/validation.ts src/social/index.ts src/social/repository.ts src/social/types.ts \"src/i18n/translations.ts\" tests/catalog.test.ts tsconfig.json",
+    "format:check": "prettier --check \"README.md\" \"app/(tabs)/profile.tsx\" \"app/(tabs)/feed.tsx\" \"app/(tabs)/search.tsx\" app/auth/sign-in.tsx app/auth/sign-up.tsx app/auth/forgot-password.tsx \"app/item/[id]/index.tsx\" \"app/catalog/preview.tsx\" \"app/credits.tsx\" app/social/users.tsx app/social/lists.tsx src/auth/repository.ts src/auth/supabase-repository.ts \"src/catalog/**/*.ts\" src/data/index.ts src/data/library-query.ts src/data/repository.ts src/data/schema.ts src/data/sync.ts src/data/types.ts src/data/dates.ts src/data/validation.ts src/social/index.ts src/social/repository.ts src/social/types.ts \"src/i18n/translations.ts\" tests/catalog.test.ts tsconfig.json",
     "check": "npm run typecheck && npm run test:ci"
   },
   "dependencies": {
-    "@react-native-async-storage/async-storage": "^3.1.1",
+    "@react-native-async-storage/async-storage": "^2.2.0",
     "@supabase/supabase-js": "^2.120.0",
     "expo": "~58.1.1",
     "expo-asset": "~58.0.21",
