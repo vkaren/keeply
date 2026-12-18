@@ -1,13 +1,11 @@
-import { useEffect, useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useCallback, useState } from "react";
+import { Alert, StyleSheet, Switch, Text, View } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 
 import {
   KeeplyButton,
   KeeplyCard,
-  KeeplyChoice,
-  KeeplyChoiceRow,
   KeeplyField,
   KeeplyScreen,
 } from "../../src/components";
@@ -19,78 +17,115 @@ import {
   updateRemoteProfile,
 } from "../../src/social";
 import { supabaseAuthRepository } from "../../src/auth";
-import { isSupabaseConfigured } from "../../src/lib/supabase";
+import { supabase } from "../../src/lib/supabase";
 import { useTranslation } from "../../src/i18n";
 import { colors, spacing, typography } from "../../src/theme";
+
+type ProfileFields = {
+  displayName: string;
+  shareSlug: string;
+  bio: string;
+  isPublic: boolean;
+};
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
   const db = useSQLiteContext();
   const router = useRouter();
-  const [displayName, setDisplayName] = useState("");
-  const [shareSlug, setShareSlug] = useState("guest");
-  const [bio, setBio] = useState("");
-  const [isPublic, setIsPublic] = useState(false);
-  const [avatarSeed, setAvatarSeed] = useState("guest");
+  const [profile, setProfile] = useState<ProfileFields | null>(null);
+  const [draft, setDraft] = useState<ProfileFields | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [libraryCount, setLibraryCount] = useState(0);
   const [completedCount, setCompletedCount] = useState(0);
   const [progressCount, setProgressCount] = useState(0);
 
-  useEffect(() => {
-    getProfile(db).then((profile) => {
-      setDisplayName(profile.displayName);
-      setShareSlug(profile.shareSlug);
-      setIsPublic(profile.isPublic);
-    });
-    listLibraryItems(db, { pageSize: 1000 }).then((result) => {
-      setLibraryCount(result.items.length);
-      setCompletedCount(
-        result.items.filter((item) => item.status === "completed").length,
-      );
-      setProgressCount(
-        result.items.filter((item) => item.status === "in_progress").length,
-      );
-    });
-    if (isSupabaseConfigured) {
-      getRemoteProfile()
-        .then((profile) => {
-          if (profile) {
-            setShareSlug(profile.username);
-            setBio(profile.bio);
-            setIsPublic(profile.isPublic);
-            setAvatarSeed(profile.avatarSeed);
-          }
-        })
-        .catch(() => undefined);
-    }
-  }, [db]);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      async function load() {
+        const local = await getProfile(db);
+        const session = await supabase?.auth.getSession();
+        const hasAccount = Boolean(session?.data.session);
+        if (active) {
+          setSignedIn(hasAccount);
+        }
+        const remote = hasAccount
+          ? await getRemoteProfile().catch(() => null)
+          : null;
+        if (active) {
+          setProfile({
+            displayName: local.displayName,
+            shareSlug: remote?.username ?? local.shareSlug,
+            isPublic: remote?.isPublic ?? local.isPublic,
+            bio: remote?.bio ?? "",
+          });
+        }
+        const [library, completed, inProgress] = await Promise.all([
+          listLibraryItems(db, { pageSize: 1 }),
+          listLibraryItems(db, {
+            filters: { statuses: ["completed"] },
+            pageSize: 1,
+          }),
+          listLibraryItems(db, {
+            filters: { statuses: ["in_progress"] },
+            pageSize: 1,
+          }),
+        ]);
+        if (active) {
+          setLibraryCount(library.total);
+          setCompletedCount(completed.total);
+          setProgressCount(inProgress.total);
+        }
+      }
+      void load().catch(() => {
+        if (active) {
+          setMessage(t("errors.generic"));
+        }
+      });
+      return () => {
+        active = false;
+      };
+    }, [db, t]),
+  );
 
   async function save() {
+    if (!draft || saving) {
+      return;
+    }
+    setSaving(true);
+    setMessage("");
     try {
-      const profile = await updateProfile(db, {
-        displayName,
-        shareSlug,
-        isPublic,
-      });
-      setDisplayName(profile.displayName);
-      setShareSlug(profile.shareSlug);
-      if (isSupabaseConfigured) {
+      let next = draft;
+      if (signedIn) {
+        const input = {
+          username: draft.shareSlug,
+          bio: draft.bio,
+          isPublic: draft.isPublic,
+        };
         const remote = await getRemoteProfile();
         const saved = remote
-          ? await updateRemoteProfile({
-              username: shareSlug,
-              bio,
-              isPublic,
-            })
-          : await createRemoteProfile({ username: shareSlug, bio });
-        setShareSlug(saved.username);
-        setBio(saved.bio);
-        setAvatarSeed(saved.avatarSeed);
+          ? await updateRemoteProfile(input)
+          : await createRemoteProfile(input);
+        next = {
+          ...draft,
+          shareSlug: saved.username,
+          bio: saved.bio,
+          isPublic: saved.isPublic,
+        };
       }
-      setMessage(t("common.save"));
+      const local = await updateProfile(db, next);
+      setProfile({
+        ...next,
+        displayName: local.displayName,
+        shareSlug: local.shareSlug,
+      });
+      setDraft(null);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : t("errors.generic"));
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -100,6 +135,8 @@ export default function ProfileScreen() {
       setMessage(result.message ?? t("errors.generic"));
       return;
     }
+    setSignedIn(false);
+    setDraft(null);
     router.replace("/");
   }
 
@@ -131,15 +168,23 @@ export default function ProfileScreen() {
       <View style={styles.profileHero}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>
-            {(displayName || "SE").slice(0, 2).toUpperCase()}
+            {(profile?.displayName || t("common.appName"))
+              .slice(0, 2)
+              .toUpperCase()}
           </Text>
         </View>
         <View style={styles.heroCopy}>
-          <Text style={styles.heroName}>{displayName || "Keeply guest"}</Text>
-          <Text style={styles.body}>@{shareSlug}</Text>
+          <Text style={styles.heroName}>{profile?.displayName}</Text>
+          {signedIn && profile ? (
+            <Text style={styles.body}>@{profile.shareSlug}</Text>
+          ) : null}
         </View>
         <KeeplyButton
-          onPress={() => setMessage(t("common.edit"))}
+          disabled={!profile || Boolean(draft)}
+          onPress={() => {
+            setMessage("");
+            setDraft(profile);
+          }}
           variant="secondary"
           textStyle={styles.smallButton}
         >
@@ -160,56 +205,60 @@ export default function ProfileScreen() {
           <Text style={styles.statLabel}>In progress</Text>
         </View>
       </View>
-      <KeeplyCard>
-        {isSupabaseConfigured ? (
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              {avatarSeed.slice(0, 2).toUpperCase()}
-            </Text>
+      {draft ? (
+        <KeeplyCard>
+          {signedIn ? (
+            <KeeplyField
+              autoCapitalize="none"
+              label={t("profile.username")}
+              onChangeText={(shareSlug) => setDraft({ ...draft, shareSlug })}
+              value={draft.shareSlug}
+            />
+          ) : null}
+          <KeeplyField
+            label={t("profile.displayName")}
+            accessibilityLabel={t("profile.displayName")}
+            onChangeText={(displayName) => setDraft({ ...draft, displayName })}
+            value={draft.displayName}
+          />
+          {signedIn ? (
+            <KeeplyField
+              label={t("profile.bio")}
+              multiline
+              onChangeText={(bio) => setDraft({ ...draft, bio })}
+              placeholder={t("profile.bioPlaceholder")}
+              value={draft.bio}
+            />
+          ) : null}
+          <View style={styles.preference}>
+            <Text style={styles.section}>{t("profile.publicProfile")}</Text>
+            <Switch
+              accessibilityLabel={t("profile.publicProfile")}
+              value={draft.isPublic}
+              onValueChange={(isPublic) => setDraft({ ...draft, isPublic })}
+              disabled={saving}
+            />
           </View>
-        ) : null}
-        {isSupabaseConfigured ? (
-          <KeeplyField
-            autoCapitalize="none"
-            label={t("profile.username")}
-            onChangeText={setShareSlug}
-            value={shareSlug}
-          />
-        ) : null}
-        <KeeplyField
-          label={t("profile.displayName")}
-          onChangeText={setDisplayName}
-          value={displayName}
-        />
-        {isSupabaseConfigured ? (
-          <KeeplyField
-            label={t("profile.bio")}
-            multiline
-            onChangeText={setBio}
-            placeholder={t("profile.bioPlaceholder")}
-            value={bio}
-          />
-        ) : null}
-        <Text style={styles.section}>{t("profile.publicProfile")}</Text>
-        <Text style={styles.body}>{t("profile.publicProfileDescription")}</Text>
-        <KeeplyChoiceRow>
-          <KeeplyChoice
-            label={t("common.confirm")}
-            onPress={() => setIsPublic(true)}
-            selected={isPublic}
-            value="public"
-          />
-          <KeeplyChoice
-            label={t("common.cancel")}
-            onPress={() => setIsPublic(false)}
-            selected={!isPublic}
-            value="private"
-          />
-        </KeeplyChoiceRow>
-        <KeeplyButton onPress={save}>{t("profile.save")}</KeeplyButton>
-        {message ? <Text style={styles.saved}>{message}</Text> : null}
-      </KeeplyCard>
-      {isSupabaseConfigured ? (
+          <Text style={styles.body}>
+            {t("profile.publicProfileDescription")}
+          </Text>
+          <KeeplyButton disabled={saving} onPress={() => void save()}>
+            {t("profile.save")}
+          </KeeplyButton>
+          <KeeplyButton
+            disabled={saving}
+            onPress={() => {
+              setDraft(null);
+              setMessage("");
+            }}
+            variant="secondary"
+          >
+            {t("common.cancel")}
+          </KeeplyButton>
+        </KeeplyCard>
+      ) : null}
+      {message ? <Text style={styles.saved}>{message}</Text> : null}
+      {signedIn ? (
         <>
           <KeeplyButton onPress={() => void signOut()} variant="secondary">
             {t("profile.signOut")}
@@ -218,12 +267,29 @@ export default function ProfileScreen() {
             {t("profile.deleteAccount")}
           </KeeplyButton>
         </>
-      ) : null}
+      ) : (
+        <>
+          <KeeplyButton onPress={() => router.push("/auth/sign-up")}>
+            {t("auth.signUp")}
+          </KeeplyButton>
+          <KeeplyButton
+            onPress={() => router.push("/auth/sign-in")}
+            variant="secondary"
+          >
+            {t("auth.signIn")}
+          </KeeplyButton>
+        </>
+      )}
     </KeeplyScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  preference: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
   title: { ...typography.display, color: colors.ink },
   description: { ...typography.body, color: colors.muted },
   profileHero: { flexDirection: "row", alignItems: "center", gap: spacing.md },

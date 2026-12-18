@@ -67,6 +67,7 @@ export async function getRemoteProfile(): Promise<RemoteProfile | null> {
   const { data, error } = await client
     .from("profiles")
     .select("id, username, bio, avatar_seed, is_public, created_at, updated_at")
+    .eq("id", await currentUserId())
     .single();
   if (error?.code === "PGRST116") {
     return null;
@@ -80,6 +81,7 @@ export async function getRemoteProfile(): Promise<RemoteProfile | null> {
 export async function createRemoteProfile(input: {
   username: string;
   bio?: string;
+  isPublic?: boolean;
 }): Promise<RemoteProfile> {
   const client = requireClient();
   const { data: userData } = await client.auth.getUser();
@@ -93,7 +95,7 @@ export async function createRemoteProfile(input: {
       username: input.username.trim().toLowerCase(),
       bio: input.bio?.trim() ?? "",
       avatar_seed: userData.user.id,
-      is_public: false,
+      is_public: input.isPublic ?? false,
     })
     .select("id, username, bio, avatar_seed, is_public, created_at, updated_at")
     .single();
@@ -117,6 +119,7 @@ export async function updateRemoteProfile(input: {
       is_public: input.isPublic,
       updated_at: new Date().toISOString(),
     })
+    .eq("id", await currentUserId())
     .select("id, username, bio, avatar_seed, is_public, created_at, updated_at")
     .single();
   if (error) {

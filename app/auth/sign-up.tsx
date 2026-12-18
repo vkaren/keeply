@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, Text } from "react-native";
-import { Link } from "expo-router";
+import { Link, useRouter } from "expo-router";
 
 import {
   KeeplyButton,
@@ -14,24 +14,57 @@ import { colors, spacing, typography } from "../../src/theme";
 
 export default function SignUpScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  function submit() {
-    if (!email || !password || !confirm) return setError(t("auth.required"));
-    if (!/^\S+@\S+\.\S+$/.test(email)) return setError(t("auth.invalidEmail"));
-    if (password !== confirm) return setError(t("auth.passwordMismatch"));
-    void supabaseAuthRepository.signUp(email, password).then((result) => {
-      setError("");
+  async function submit() {
+    if (submitting) {
+      return;
+    }
+    setMessage("");
+    if (!email || !password || !confirm) {
+      setError(t("auth.required"));
+      return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setError(t("auth.invalidEmail"));
+      return;
+    }
+    if (password !== confirm) {
+      setError(t("auth.passwordMismatch"));
+      return;
+    }
+    setError("");
+    setSubmitting(true);
+    try {
+      const result = await supabaseAuthRepository.signUp(
+        email.trim(),
+        password,
+      );
       if (result.ok && result.kind === "verification_sent") {
         setMessage(t("auth.verificationSent"));
+      } else if (result.ok && result.kind === "signed_in") {
+        router.replace("/profile");
       } else if (!result.ok) {
-        setError(result.message ?? t("errors.generic"));
+        setError(
+          result.message ??
+            t(
+              result.code === "not_configured"
+                ? "auth.notConfigured"
+                : "errors.generic",
+            ),
+        );
       }
-    });
+    } catch {
+      setError(t("errors.generic"));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -61,7 +94,9 @@ export default function SignUpScreen() {
         />
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {message ? <Text style={styles.message}>{message}</Text> : null}
-        <KeeplyButton onPress={submit}>{t("auth.signUp")}</KeeplyButton>
+        <KeeplyButton disabled={submitting} onPress={() => void submit()}>
+          {submitting ? t("common.loading") : t("auth.signUp")}
+        </KeeplyButton>
         <Link href="/auth/sign-in" style={styles.link}>
           {t("auth.signIn")}
         </Link>

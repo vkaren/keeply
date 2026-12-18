@@ -28,8 +28,10 @@ export const supabaseAuthRepository: AuthRepository = {
     if (!supabase) {
       return { ok: false, code: "not_configured" };
     }
-    const { error } = await supabase.auth.signUp({ email, password });
-    return error ? failure(error) : { ok: true, kind: "verification_sent" };
+    const { data, error } = await supabase.auth.signUp({ email, password });
+    return error
+      ? failure(error)
+      : { ok: true, kind: data.session ? "signed_in" : "verification_sent" };
   },
 
   async requestPasswordReset(email) {
