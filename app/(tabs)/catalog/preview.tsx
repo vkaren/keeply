@@ -8,16 +8,16 @@ import {
   KeeplyCard,
   KeeplyField,
   KeeplyScreen,
-} from "../../src/components";
+} from "../../../src/components";
 import {
   clearCatalogSelection,
   catalogResultToLibraryInput,
   getCatalogSelection,
   type CatalogResult,
-} from "../../src/catalog";
-import { createLibraryItem, findLibraryItemBySource } from "../../src/data";
-import { useTranslation } from "../../src/i18n";
-import { colors, typography } from "../../src/theme";
+} from "../../../src/catalog";
+import { createLibraryItem, findLibraryItemBySource } from "../../../src/data";
+import { useTranslation } from "../../../src/i18n";
+import { colors, typography } from "../../../src/theme";
 
 export default function CatalogPreviewScreen() {
   const { t } = useTranslation();

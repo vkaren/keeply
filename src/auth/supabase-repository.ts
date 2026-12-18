@@ -1,3 +1,5 @@
+import { createURL } from "expo-linking";
+
 import { supabase } from "../lib/supabase";
 import type { AuthRepository, AuthResult } from "./repository";
 
@@ -28,7 +30,11 @@ export const supabaseAuthRepository: AuthRepository = {
     if (!supabase) {
       return { ok: false, code: "not_configured" };
     }
-    const { data, error } = await supabase.auth.signUp({ email, password });
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo: createURL("auth/confirm") },
+    });
     return error
       ? failure(error)
       : { ok: true, kind: data.session ? "signed_in" : "verification_sent" };
@@ -39,7 +45,7 @@ export const supabaseAuthRepository: AuthRepository = {
       return { ok: false, code: "not_configured" };
     }
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: "keeply://auth/reset-password",
+      redirectTo: createURL("auth/reset-password"),
     });
     return error ? failure(error) : { ok: true, kind: "reset_sent" };
   },

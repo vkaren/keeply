@@ -1,7 +1,10 @@
+import { useEffect } from "react";
 import { Tabs } from "expo-router";
-import { Text } from "react-native";
+import { Platform, Text } from "react-native";
 
 import { useTranslation } from "../../src/i18n";
+import { KeeplyDatabaseProvider } from "../../src/data";
+import { getLegacyEmailLinkRedirect } from "../../src/auth/email-link";
 import { colors, typography } from "../../src/theme";
 
 const icons = {
@@ -18,6 +21,27 @@ const itemScreenOptions = {
 };
 
 export default function TabLayout() {
+  const redirect =
+    Platform.OS === "web" && typeof window !== "undefined"
+      ? getLegacyEmailLinkRedirect(window.location.href)
+      : null;
+  useEffect(() => {
+    if (redirect) {
+      window.location.replace(redirect);
+    }
+  }, [redirect]);
+
+  if (redirect) {
+    return null;
+  }
+  return (
+    <KeeplyDatabaseProvider>
+      <TabNavigator />
+    </KeeplyDatabaseProvider>
+  );
+}
+
+function TabNavigator() {
   const { t } = useTranslation();
 
   return (
@@ -90,6 +114,7 @@ export default function TabLayout() {
       <Tabs.Screen name="item/[id]/index" options={itemScreenOptions} />
       <Tabs.Screen name="item/form" options={itemScreenOptions} />
       <Tabs.Screen name="item/[id]/consume" options={itemScreenOptions} />
+      <Tabs.Screen name="catalog/preview" options={itemScreenOptions} />
     </Tabs>
   );
 }

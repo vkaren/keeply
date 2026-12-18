@@ -77,9 +77,17 @@ Supabase injects `SUPABASE_URL` and its publishable/anon keys into hosted Edge
 Functions. The account deletion function accepts the current publishable-key
 format and the legacy anon-key format.
 
-In Supabase Authentication settings, enable the Email provider and configure
-email confirmation and redirect URLs for the environments where Keeply runs.
-The password recovery flow uses the `keeply://auth/reset-password` redirect.
+In Supabase Authentication settings, enable the Email provider and set the
+Site URL to the browser deployment. Add the following Redirect URLs for email
+confirmation and password recovery:
+
+- Browser: `/auth/confirm` and `/auth/reset-password` on each web origin,
+  including any development origin used to send emails.
+- Installed app: `keeply://auth/confirm` and `keeply://auth/reset-password`.
+
+Keep the Supabase email templates' confirmation link (`{{ .ConfirmationURL }}`)
+so the user returns to the redirect requested by the app. Request a new link
+after changing the redirects.
 
 Use the development server to open the app on a device.
 You can also use these commands:
@@ -127,8 +135,8 @@ or external credentials; they do not replace testing on iOS and Android.
 
 - `app/_layout.tsx`: root navigation layout for Expo Router.
 - `app/(tabs)/`: library, search, history, and profile tab screens.
-- `app/catalog/`: catalog result preview and import routes.
-- `app/item/`: title detail, title form, and consumption form routes.
+- `app/(tabs)/catalog/`: catalog result preview and import routes.
+- `app/(tabs)/item/`: title detail, title form, and consumption form routes.
 - `app/auth/`: registration, sign-in, and password-recovery UI.
 - `app/share/`: public-profile preview route.
 - `src/data/`: SQLite schema, repositories, validations, dates, and drafts.

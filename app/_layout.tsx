@@ -2,15 +2,12 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
 import { I18nProvider, useTranslation } from "../src/i18n";
-import { KeeplyDatabaseProvider } from "../src/data";
 
 export default function RootLayout() {
   return (
-    <KeeplyDatabaseProvider>
-      <I18nProvider>
-        <RootNavigator />
-      </I18nProvider>
-    </KeeplyDatabaseProvider>
+    <I18nProvider>
+      <RootNavigator />
+    </I18nProvider>
   );
 }
 
@@ -22,6 +19,11 @@ function RootNavigator() {
       <StatusBar style="dark" />
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="auth/confirm" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="auth/reset-password"
+          options={{ headerShown: false }}
+        />
         <Stack.Screen
           name="+not-found"
           options={{ title: t("errors.notFoundTitle") }}
