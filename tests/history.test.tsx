@@ -45,3 +45,51 @@ it("filters the history by media type and selected year", async () => {
   expect(screen).toHavePathname("/history");
   expect(screen.getByText("Earlier book")).toBeOnTheScreen();
 });
+
+it("filters the calendar and timeline by month and can restore the whole year", async () => {
+  const currentYear = new Date().getFullYear();
+  const entry = {
+    libraryItemId: "title",
+    comment: "",
+    rating: null,
+    contextPrivate: "",
+    createdAt: "",
+    updatedAt: "",
+    type: "book",
+  } satisfies Omit<ConsumptionEvent, "id" | "consumedOn">;
+  jest.mocked(listHistoryEvents).mockResolvedValue([
+    {
+      ...entry,
+      id: "1",
+      title: "January book",
+      consumedOn: `${currentYear}-01-14`,
+    },
+    {
+      ...entry,
+      id: "2",
+      title: "February book",
+      consumedOn: `${currentYear}-02-14`,
+    },
+    {
+      ...entry,
+      id: "3",
+      title: "Past February",
+      consumedOn: `${currentYear - 1}-02-14`,
+    },
+  ]);
+
+  await renderRouter("./app", { initialUrl: "/history" });
+  expect(await screen.findByText("January book")).toBeOnTheScreen();
+  expect(screen.getByText("Jan")).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole("button", { name: "All months ▾" }));
+  await fireEvent.press(screen.getByRole("button", { name: "February" }));
+  expect(screen.getByText("Feb")).toBeOnTheScreen();
+  expect(screen.queryByText("Jan")).toBeNull();
+  expect(screen.getByText("February book")).toBeOnTheScreen();
+  expect(screen.queryByText("January book")).toBeNull();
+  expect(screen.queryByText("Past February")).toBeNull();
+  await fireEvent.press(screen.getByRole("button", { name: "February ▾" }));
+  await fireEvent.press(screen.getByRole("button", { name: "All months" }));
+  expect(screen.getByText("January book")).toBeOnTheScreen();
+  expect(screen.getByText("Jan")).toBeOnTheScreen();
+});

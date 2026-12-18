@@ -28,8 +28,10 @@ export default function HistoryScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [year, setYear] = useState(new Date().getFullYear());
+  const [month, setMonth] = useState<number | null>(null);
   const [type, setType] = useState<MediaType | "all">("all");
   const [showYears, setShowYears] = useState(false);
+  const [showMonths, setShowMonths] = useState(false);
   const [visibleCount, setVisibleCount] = useState(20);
 
   useFocusEffect(
@@ -71,9 +73,13 @@ export default function HistoryScreen() {
       ).sort((a, b) => b - a),
     [events, year],
   );
+  const periodPrefix =
+    month === null
+      ? `${year}-`
+      : `${year}-${String(month + 1).padStart(2, "0")}-`;
   const filtered = events.filter(
     (event) =>
-      event.consumedOn.startsWith(`${year}-`) &&
+      event.consumedOn.startsWith(periodPrefix) &&
       (type === "all" || event.type === type),
   );
   const counts = new Map<string, number>();
@@ -95,6 +101,14 @@ export default function HistoryScreen() {
     game: t("library.games"),
     anime: t("library.anime"),
   };
+  const monthNames = new Intl.DateTimeFormat(locale, { month: "long" });
+  const shortMonthNames = new Intl.DateTimeFormat(locale, { month: "short" });
+  const monthLabel =
+    month === null
+      ? t("history.allMonths")
+      : monthNames.format(new Date(year, month, 1));
+  const calendarRows =
+    month === null ? [months.slice(0, 6), months.slice(6)] : [[month]];
 
   return (
     <KeeplyScreen>
@@ -104,7 +118,10 @@ export default function HistoryScreen() {
         </Text>
         <KeeplyChoice
           label={`${year} ▾`}
-          onPress={() => setShowYears((open) => !open)}
+          onPress={() => {
+            setShowMonths(false);
+            setShowYears((open) => !open);
+          }}
           selected={showYears}
           value="year"
         />
@@ -141,24 +158,60 @@ export default function HistoryScreen() {
         ))}
       </KeeplyChoiceRow>
       <KeeplyCard>
-        {[0, 6].map((start) => (
-          <View key={start} style={styles.calendar}>
-            {Array.from({ length: 6 }, (_, index) => {
-              const month = start + index;
-              const startDate = new Date(year, month, 1);
+        <View style={styles.monthControl}>
+          <KeeplyChoice
+            label={`${monthLabel} ▾`}
+            onPress={() => {
+              setShowYears(false);
+              setShowMonths((open) => !open);
+            }}
+            selected={showMonths}
+            value="month"
+          />
+        </View>
+        {showMonths ? (
+          <KeeplyChoiceRow>
+            {[null, ...months].map((option) => (
+              <KeeplyChoice
+                key={String(option)}
+                label={
+                  option === null
+                    ? t("history.allMonths")
+                    : monthNames.format(new Date(year, option, 1))
+                }
+                onPress={() => {
+                  setMonth(option);
+                  setShowMonths(false);
+                  setVisibleCount(20);
+                }}
+                selected={option === month}
+                value={String(option)}
+              />
+            ))}
+          </KeeplyChoiceRow>
+        ) : null}
+        {calendarRows.map((row) => (
+          <View
+            key={row[0]}
+            style={[styles.calendar, month !== null && styles.singleMonth]}
+          >
+            {row.map((calendarMonth) => {
+              const startDate = new Date(year, calendarMonth, 1);
               const offset = (startDate.getDay() + 6) % 7;
-              const length = new Date(year, month + 1, 0).getDate();
+              const length = new Date(year, calendarMonth + 1, 0).getDate();
+              const cellCount =
+                month === null ? 42 : Math.ceil((offset + length) / 7) * 7;
               return (
-                <View key={month} style={styles.month}>
+                <View key={calendarMonth} style={styles.month}>
                   <Text style={styles.monthLabel}>
-                    {new Intl.DateTimeFormat(locale, { month: "short" }).format(
-                      startDate,
-                    )}
+                    {shortMonthNames.format(startDate)}
                   </Text>
                   <View style={styles.days}>
-                    {Array.from({ length: 42 }, (_, cell) => {
+                    {Array.from({ length: cellCount }, (_, cell) => {
                       const day = cell - offset + 1;
-                      const date = toDateKey(new Date(year, month, day));
+                      const date = toDateKey(
+                        new Date(year, calendarMonth, day),
+                      );
                       return (
                         <View key={cell} style={styles.dayCell}>
                           {day > 0 && day <= length ? (
@@ -203,8 +256,10 @@ export default function HistoryScreen() {
           <Text style={styles.statLabel}>titles</Text>
         </View>
         <View style={[styles.stat, { backgroundColor: colors.blueSoft }]}>
-          <Text style={styles.statNumber}>{events.length}</Text>
-          <Text style={styles.statLabel}>{year}</Text>
+          <Text style={styles.statNumber}>{filtered.length}</Text>
+          <Text style={styles.statLabel}>
+            {month === null ? year : monthLabel}
+          </Text>
         </View>
         <View style={[styles.stat, { backgroundColor: colors.greenSoft }]}>
           <Text style={styles.statNumber}>{streak}</Text>
@@ -247,11 +302,15 @@ export default function HistoryScreen() {
         />
       ) : null}
       {!loading && !error && !filtered.length ? (
-        <Text style={styles.body}>{t("history.emptyDescription")}</Text>
+        <Text style={styles.body}>
+          {t(events.length ? "history.noResults" : "history.emptyDescription")}
+        </Text>
       ) : null}
     </KeeplyScreen>
   );
 }
+
+const months = Array.from({ length: 12 }, (_, index) => index);
 
 const heatColors = [
   "#E5E9DF",
@@ -269,6 +328,8 @@ const styles = StyleSheet.create({
   },
   title: { ...typography.display, color: colors.ink, flex: 1 },
   calendar: { flexDirection: "row", gap: spacing.xs },
+  monthControl: { alignSelf: "flex-start" },
+  singleMonth: { maxWidth: 220, width: "100%", alignSelf: "center" },
   month: { flex: 1, gap: spacing.xs },
   monthLabel: { fontSize: 11, color: colors.ink, textAlign: "center" },
   days: { flexDirection: "row", flexWrap: "wrap" },

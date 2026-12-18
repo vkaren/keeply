@@ -143,6 +143,8 @@ export const translations = {
     },
     history: {
       title: "Consumption history",
+      allMonths: "All months",
+      noResults: "No consumption entries match these filters.",
       emptyTitle: "Your history will appear here.",
       emptyDescription:
         "Log the next time you read, watch, play, or revisit something.",
@@ -399,6 +401,8 @@ export const translations = {
     },
     history: {
       title: "Historial de consumo",
+      allMonths: "Todos los meses",
+      noResults: "No hay consumos que coincidan con estos filtros.",
       emptyTitle: "Tu historial aparecerá aquí.",
       emptyDescription:
         "Registra la próxima vez que leas, veas, juegues o vuelvas a algo.",
