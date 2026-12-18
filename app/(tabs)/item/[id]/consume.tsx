@@ -11,16 +11,17 @@ import {
   saveConsumptionDraft,
   toDateKey,
   updateConsumption,
-} from "../../../src/data";
+} from "../../../../src/data";
 import {
+  KeeplyBackButton,
   KeeplyButton,
   KeeplyChoice,
   KeeplyChoiceRow,
   KeeplyField,
   KeeplyScreen,
-} from "../../../src/components";
-import { useTranslation } from "../../../src/i18n";
-import { colors, spacing, typography } from "../../../src/theme";
+} from "../../../../src/components";
+import { useTranslation } from "../../../../src/i18n";
+import { colors, spacing, typography } from "../../../../src/theme";
 
 type ConsumptionDraft = {
   consumedOn: string;
@@ -90,7 +91,11 @@ export default function ConsumptionFormScreen() {
         await createConsumption(db, { libraryItemId: itemId, ...draft });
         await clearConsumptionDraft(itemId);
       }
-      router.back();
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace(`/item/${itemId}`);
+      }
     } catch (submissionError) {
       setError(
         submissionError instanceof Error
@@ -102,6 +107,7 @@ export default function ConsumptionFormScreen() {
 
   return (
     <KeeplyScreen>
+      <KeeplyBackButton fallback={`/item/${itemId}`} />
       <View style={styles.form}>
         <Text accessibilityRole="header" style={styles.title}>
           {eventId ? t("item.editConsumption") : t("history.logTitle")}

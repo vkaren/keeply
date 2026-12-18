@@ -7,15 +7,16 @@ import {
   hasPartialCatalogFailure,
   searchCatalog,
   type CatalogResult,
-} from "../../src/catalog";
+} from "../../../src/catalog";
 
 import {
+  KeeplyBackButton,
   KeeplyButton,
   KeeplyChoice,
   KeeplyChoiceRow,
   KeeplyField,
   KeeplyScreen,
-} from "../../src/components";
+} from "../../../src/components";
 import {
   clearItemDraft,
   createLibraryItem,
@@ -30,9 +31,9 @@ import {
   type ItemStatus,
   type MediaType,
   type ProgressUnit,
-} from "../../src/data";
-import { useTranslation } from "../../src/i18n";
-import { colors, spacing, typography } from "../../src/theme";
+} from "../../../src/data";
+import { useTranslation } from "../../../src/i18n";
+import { colors, spacing, typography } from "../../../src/theme";
 
 type ItemDraft = {
   title: string;
@@ -61,7 +62,11 @@ const newDraft: ItemDraft = {
   consumptionCount: "1",
 };
 
-export default function ItemFormScreen() {
+export default function ItemFormScreen({
+  showBack = true,
+}: {
+  showBack?: boolean;
+}) {
   const { locale, t } = useTranslation();
   const db = useSQLiteContext();
   const router = useRouter();
@@ -260,6 +265,9 @@ export default function ItemFormScreen() {
 
   return (
     <KeeplyScreen>
+      {showBack ? (
+        <KeeplyBackButton fallback={itemId ? `/item/${itemId}` : "/(tabs)"} />
+      ) : null}
       <View style={styles.form}>
         <Text accessibilityRole="header" style={styles.title}>
           {itemId ? t("item.editTitle") : t("item.addTitle")}

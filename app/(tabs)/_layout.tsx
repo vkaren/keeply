@@ -12,6 +12,11 @@ const icons = {
   profile: "○",
 } as const;
 
+const itemScreenOptions = {
+  tabBarButton: () => null,
+  tabBarItemStyle: { display: "none" as const },
+};
+
 export default function TabLayout() {
   const { t } = useTranslation();
 
@@ -82,13 +87,9 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen name="search" options={{ href: null }} />
-      <Tabs.Screen
-        name="item/[id]/index"
-        options={{
-          tabBarButton: () => null,
-          tabBarItemStyle: { display: "none" },
-        }}
-      />
+      <Tabs.Screen name="item/[id]/index" options={itemScreenOptions} />
+      <Tabs.Screen name="item/form" options={itemScreenOptions} />
+      <Tabs.Screen name="item/[id]/consume" options={itemScreenOptions} />
     </Tabs>
   );
 }

@@ -14,6 +14,7 @@ import {
   type LibraryItem,
 } from "../../../../src/data";
 import {
+  KeeplyBackButton,
   KeeplyButton,
   KeeplyCard,
   KeeplyScreen,
@@ -98,26 +99,10 @@ export default function ItemDetailScreen() {
     }
   }
 
-  const backButton = (
-    <KeeplyButton
-      onPress={() => {
-        if (router.canGoBack()) {
-          router.back();
-        } else {
-          router.replace("/(tabs)");
-        }
-      }}
-      style={styles.backButton}
-      variant="secondary"
-    >
-      {t("common.back")}
-    </KeeplyButton>
-  );
-
   if (error) {
     return (
       <KeeplyScreen>
-        {backButton}
+        <KeeplyBackButton />
         <Text style={styles.error}>{t("errors.generic")}</Text>
         <KeeplyButton onPress={() => void load()}>
           {t("common.retry")}
@@ -129,7 +114,7 @@ export default function ItemDetailScreen() {
   if (!item) {
     return (
       <KeeplyScreen>
-        {backButton}
+        <KeeplyBackButton />
         <Text style={styles.body}>{t("common.loading")}</Text>
       </KeeplyScreen>
     );
@@ -137,7 +122,7 @@ export default function ItemDetailScreen() {
 
   return (
     <KeeplyScreen>
-      {backButton}
+      <KeeplyBackButton />
       {item.coverUrl ? (
         <Image
           accessibilityLabel={`${t("item.cover")} · ${item.title}`}
@@ -305,7 +290,6 @@ export default function ItemDetailScreen() {
 
 const styles = StyleSheet.create({
   cover: { width: "100%", height: 240, alignSelf: "center" },
-  backButton: { alignSelf: "flex-start" },
   header: { gap: spacing.sm },
   eyebrow: { ...typography.label, color: colors.accent },
   title: { ...typography.display, color: colors.ink },
