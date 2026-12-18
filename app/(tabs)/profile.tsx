@@ -11,7 +11,7 @@ import {
   KeeplyField,
   KeeplyScreen,
 } from "../../src/components";
-import { getProfile, updateProfile } from "../../src/data";
+import { getProfile, listLibraryItems, updateProfile } from "../../src/data";
 import {
   createRemoteProfile,
   deleteAccount,
@@ -33,12 +33,20 @@ export default function ProfileScreen() {
   const [isPublic, setIsPublic] = useState(false);
   const [avatarSeed, setAvatarSeed] = useState("guest");
   const [message, setMessage] = useState("");
+  const [libraryCount, setLibraryCount] = useState(0);
+  const [completedCount, setCompletedCount] = useState(0);
+  const [progressCount, setProgressCount] = useState(0);
 
   useEffect(() => {
     getProfile(db).then((profile) => {
       setDisplayName(profile.displayName);
       setShareSlug(profile.shareSlug);
       setIsPublic(profile.isPublic);
+    });
+    listLibraryItems(db, { pageSize: 1000 }).then((result) => {
+      setLibraryCount(result.items.length);
+      setCompletedCount(result.items.filter((item) => item.status === "completed").length);
+      setProgressCount(result.items.filter((item) => item.status === "in_progress").length);
     });
     if (isSupabaseConfigured) {
       getRemoteProfile()
@@ -116,6 +124,8 @@ export default function ProfileScreen() {
         {t("profile.title")}
       </Text>
       <Text style={styles.description}>{t("profile.description")}</Text>
+      <View style={styles.profileHero}><View style={styles.avatar}><Text style={styles.avatarText}>{(displayName || "SE").slice(0, 2).toUpperCase()}</Text></View><View style={styles.heroCopy}><Text style={styles.heroName}>{displayName || "Keeply guest"}</Text><Text style={styles.body}>@{shareSlug}</Text></View><KeeplyButton onPress={() => setMessage(t("common.edit"))} variant="secondary" textStyle={styles.smallButton}>{t("common.edit")}</KeeplyButton></View>
+      <View style={styles.stats}><View style={[styles.stat, { backgroundColor: colors.yellowSoft }]}><Text style={styles.statNumber}>{libraryCount}</Text><Text style={styles.statLabel}>Library</Text></View><View style={[styles.stat, { backgroundColor: colors.greenSoft }]}><Text style={styles.statNumber}>{completedCount}</Text><Text style={styles.statLabel}>Completed</Text></View><View style={[styles.stat, { backgroundColor: colors.blueSoft }]}><Text style={styles.statNumber}>{progressCount}</Text><Text style={styles.statLabel}>In progress</Text></View></View>
       <KeeplyCard>
         {isSupabaseConfigured ? (
           <View style={styles.avatar}>
@@ -165,31 +175,6 @@ export default function ProfileScreen() {
         <KeeplyButton onPress={save}>{t("profile.save")}</KeeplyButton>
         {message ? <Text style={styles.saved}>{message}</Text> : null}
       </KeeplyCard>
-      <KeeplyButton
-        onPress={() => router.push(`/share/${shareSlug}`)}
-        variant="secondary"
-      >
-        {t("profile.preview")}
-      </KeeplyButton>
-      <KeeplyButton onPress={() => router.push("/credits")} variant="secondary">
-        {t("credits.title")}
-      </KeeplyButton>
-      {isSupabaseConfigured ? (
-        <>
-          <KeeplyButton
-            onPress={() => router.push("/social/users")}
-            variant="secondary"
-          >
-            {t("social.users")}
-          </KeeplyButton>
-          <KeeplyButton
-            onPress={() => router.push("/social/lists")}
-            variant="secondary"
-          >
-            {t("social.lists")}
-          </KeeplyButton>
-        </>
-      ) : null}
       {isSupabaseConfigured ? (
         <>
           <KeeplyButton onPress={() => void signOut()} variant="secondary">
@@ -207,6 +192,14 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   title: { ...typography.display, color: colors.ink },
   description: { ...typography.body, color: colors.muted },
+  profileHero: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  heroCopy: { flex: 1 },
+  heroName: { ...typography.heading, color: colors.ink },
+  smallButton: { fontSize: 12 },
+  stats: { flexDirection: "row", gap: spacing.sm },
+  stat: { flex: 1, borderRadius: 14, padding: spacing.md },
+  statNumber: { ...typography.display, color: colors.ink, fontSize: 26, lineHeight: 30 },
+  statLabel: { ...typography.caption, color: colors.ink },
   section: { ...typography.label, color: colors.ink },
   body: { ...typography.body, color: colors.muted },
   saved: { ...typography.caption, color: colors.ink, textAlign: "center" },
