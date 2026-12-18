@@ -1,14 +1,16 @@
 export const colors = {
-  canvas: '#F6F3EC',
-  surface: '#FFFEFA',
-  ink: '#203E36',
-  muted: '#6E786E',
-  line: '#DCDDD1',
-  accent: '#D2A053',
-  accentSoft: '#F1E2C2',
-  greenSoft: '#E7EDDF',
-  danger: '#A43D36',
-  white: '#FFFFFF',
+  canvas: "#F8F3E7",
+  surface: "#FFFDF8",
+  ink: "#17352D",
+  muted: "#66736B",
+  line: "#C9D0C5",
+  accent: "#F36A1D",
+  accentSoft: "#FFE5A5",
+  greenSoft: "#B9E4D0",
+  blueSoft: "#B7CBE8",
+  yellowSoft: "#FFE59A",
+  danger: "#A43D36",
+  white: "#FFFFFF",
 } as const;
 
 export const spacing = {

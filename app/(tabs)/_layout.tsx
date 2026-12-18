@@ -4,13 +4,7 @@ import { Text } from "react-native";
 import { useTranslation } from "../../src/i18n";
 import { colors, typography } from "../../src/theme";
 
-const icons = {
-  library: "▦",
-  search: "⌕",
-  history: "↺",
-  profile: "◎",
-  feed: "◌",
-} as const;
+const icons = { home: "⌂", history: "◷", add: "+", activity: "♧", profile: "○" } as const;
 
 export default function TabLayout() {
   const { t } = useTranslation();
@@ -25,26 +19,18 @@ export default function TabLayout() {
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.line,
-          height: 78,
-          paddingTop: 8,
+          height: 82,
+          paddingTop: 7,
+          paddingBottom: 8,
         },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: t("navigation.library"),
+          title: t("navigation.home"),
           tabBarIcon: ({ color }) => (
-            <Text style={{ color, fontSize: 24 }}>{icons.library}</Text>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="search"
-        options={{
-          title: t("navigation.search"),
-          tabBarIcon: ({ color }) => (
-            <Text style={{ color, fontSize: 26 }}>{icons.search}</Text>
+            <Text style={{ color, fontSize: 24 }}>{icons.home}</Text>
           ),
         }}
       />
@@ -58,6 +44,24 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="add"
+        options={{
+          title: "Add",
+          tabBarIcon: ({ color }) => (
+            <Text style={{ color: colors.accent, fontSize: 28, fontWeight: "800" }}>{icons.add}</Text>
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="feed"
+        options={{
+          title: "Activity",
+          tabBarIcon: ({ color }) => (
+            <Text style={{ color, fontSize: 24 }}>{icons.activity}</Text>
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
           title: t("navigation.profile"),
@@ -66,15 +70,7 @@ export default function TabLayout() {
           ),
         }}
       />
-      <Tabs.Screen
-        name="feed"
-        options={{
-          title: t("social.feed"),
-          tabBarIcon: ({ color }) => (
-            <Text style={{ color, fontSize: 24 }}>{icons.feed}</Text>
-          ),
-        }}
-      />
+      <Tabs.Screen name="search" options={{ href: null }} />
     </Tabs>
   );
 }

@@ -33,7 +33,9 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     width: "100%",
     maxWidth: layout.maxContentWidth,
-    padding: spacing.xl,
-    gap: spacing.xl,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xxl,
+    gap: spacing.lg,
   },
 });

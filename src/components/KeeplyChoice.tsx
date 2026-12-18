@@ -41,16 +41,16 @@ export function KeeplyChoiceRow({ children }: KeeplyChoiceRowProps) {
 const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   choice: {
-    minHeight: 40,
+    minHeight: 34,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     justifyContent: "center",
     borderRadius: radii.pill,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: colors.ink,
     backgroundColor: colors.surface,
   },
-  selected: { backgroundColor: colors.ink, borderColor: colors.ink },
+  selected: { backgroundColor: colors.greenSoft, borderColor: colors.ink },
   label: { ...typography.caption, color: colors.ink },
-  selectedLabel: { color: colors.white },
+  selectedLabel: { color: colors.ink },
 });

@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primary: {
-    backgroundColor: colors.ink,
+    backgroundColor: colors.accent,
   },
   secondary: {
     backgroundColor: colors.surface,
