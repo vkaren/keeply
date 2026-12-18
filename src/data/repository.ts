@@ -258,6 +258,18 @@ export async function listGlobalHistory(
   page = 1,
   pageSize = 20,
 ): Promise<PagedResult<ConsumptionEvent>> {
+  const events = await listHistoryEvents(db);
+  const start = (page - 1) * pageSize;
+  return {
+    items: events.slice(start, start + pageSize),
+    page,
+    pageSize,
+    hasMore: start + pageSize < events.length,
+    total: events.length,
+  };
+}
+
+export async function listHistoryEvents(db: SQLiteDatabase) {
   const rows = await db.getAllAsync<ConsumptionRow>(
     `SELECT ce.*, COALESCE(pcc.context_private, '') AS context_private, t.title, t.type
      FROM consumption_events ce
@@ -268,14 +280,7 @@ export async function listGlobalHistory(
      ORDER BY ce.consumed_on DESC, ce.created_at DESC`,
     [LOCAL_PROFILE_ID],
   );
-  const start = (page - 1) * pageSize;
-  return {
-    items: rows.slice(start, start + pageSize).map(toConsumptionEvent),
-    page,
-    pageSize,
-    hasMore: start + pageSize < rows.length,
-    total: rows.length,
-  };
+  return rows.map(toConsumptionEvent);
 }
 
 export async function createConsumption(

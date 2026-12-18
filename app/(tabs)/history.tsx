@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 
 import {
@@ -11,54 +11,90 @@ import {
 } from "../../src/components";
 import {
   formatDateKey,
-  listGlobalHistory,
+  listHistoryEvents,
+  MEDIA_TYPES,
+  toDateKey,
   type ConsumptionEvent,
+  type MediaType,
 } from "../../src/data";
 import { useTranslation } from "../../src/i18n";
 import { colors, radii, spacing, typography } from "../../src/theme";
 
 export default function HistoryScreen() {
-  const { t } = useTranslation();
+  const { locale, t } = useTranslation();
   const db = useSQLiteContext();
   const router = useRouter();
   const [events, setEvents] = useState<ConsumptionEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [year, setYear] = useState(new Date().getFullYear());
+  const [type, setType] = useState<MediaType | "all">("all");
+  const [showYears, setShowYears] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(20);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      setEvents((await listGlobalHistory(db, 1, 500)).items);
-    } finally {
-      setLoading(false);
-    }
-  }, [db]);
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      setLoading(true);
+      setError(false);
+      void listHistoryEvents(db)
+        .then((items) => {
+          if (active) {
+            setEvents(items);
+          }
+        })
+        .catch(() => {
+          if (active) {
+            setError(true);
+            setEvents([]);
+          }
+        })
+        .finally(() => {
+          if (active) {
+            setLoading(false);
+          }
+        });
+      return () => {
+        active = false;
+      };
+    }, [db]),
+  );
 
-  const days = useMemo(
-    () => new Set(events.map((event) => event.consumedOn)),
-    [events],
+  const years = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          new Date().getFullYear(),
+          year,
+          ...events.map((event) => Number(event.consumedOn.slice(0, 4))),
+        ]),
+      ).sort((a, b) => b - a),
+    [events, year],
   );
-  const completed = useMemo(
-    () => new Set(events.map((event) => event.libraryItemId)).size,
-    [events],
+  const filtered = events.filter(
+    (event) =>
+      event.consumedOn.startsWith(`${year}-`) &&
+      (type === "all" || event.type === type),
   );
-  const streak = useMemo(() => {
-    let count = 0;
-    const cursor = new Date();
-    while (days.has(cursor.toISOString().slice(0, 10))) {
-      count += 1;
-      cursor.setDate(cursor.getDate() - 1);
-    }
-    return count;
-  }, [days]);
-  const calendar = Array.from({ length: 84 }, (_, index) => {
-    const date = new Date();
-    date.setDate(date.getDate() - 83 + index);
-    const key = date.toISOString().slice(0, 10);
-    return { key, active: days.has(key) };
-  });
+  const counts = new Map<string, number>();
+  for (const event of filtered) {
+    counts.set(event.consumedOn, (counts.get(event.consumedOn) ?? 0) + 1);
+  }
+  const completed = new Set(filtered.map((event) => event.libraryItemId)).size;
+  const cursor = new Date();
+  let streak = 0;
+  while (counts.has(toDateKey(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  const typeLabels = {
+    all: t("library.all"),
+    book: t("library.books"),
+    movie: t("library.movies"),
+    series: t("library.shows"),
+    game: t("library.games"),
+    anime: t("library.anime"),
+  };
 
   return (
     <KeeplyScreen>
@@ -67,41 +103,97 @@ export default function HistoryScreen() {
           {t("history.title")}
         </Text>
         <KeeplyChoice
-          label={String(new Date().getFullYear())}
-          onPress={() => undefined}
-          selected
+          label={`${year} ▾`}
+          onPress={() => setShowYears((open) => !open)}
+          selected={showYears}
           value="year"
         />
       </View>
+      {showYears ? (
+        <KeeplyChoiceRow>
+          {years.map((option) => (
+            <KeeplyChoice
+              key={option}
+              label={String(option)}
+              value={String(option)}
+              selected={option === year}
+              onPress={() => {
+                setYear(option);
+                setShowYears(false);
+                setVisibleCount(20);
+              }}
+            />
+          ))}
+        </KeeplyChoiceRow>
+      ) : null}
       <KeeplyChoiceRow>
-        {["all", "movie", "series", "book", "game"].map((value) => (
+        {(["all", ...MEDIA_TYPES] as const).map((value) => (
           <KeeplyChoice
             key={value}
-            label={
-              value === "all"
-                ? "All"
-                : value[0].toUpperCase() + value.slice(1) + "s"
-            }
-            onPress={() => undefined}
-            selected={value === "all"}
+            label={typeLabels[value]}
+            onPress={() => {
+              setType(value);
+              setVisibleCount(20);
+            }}
+            selected={value === type}
             value={value}
           />
         ))}
       </KeeplyChoiceRow>
       <KeeplyCard>
-        <Text style={styles.months}>Last 12 weeks</Text>
-        <View style={styles.calendar}>
-          {calendar.map((day) => (
-            <View
-              key={day.key}
-              style={[styles.day, day.active && styles.activeDay]}
-            />
-          ))}
-        </View>
+        {[0, 6].map((start) => (
+          <View key={start} style={styles.calendar}>
+            {Array.from({ length: 6 }, (_, index) => {
+              const month = start + index;
+              const startDate = new Date(year, month, 1);
+              const offset = (startDate.getDay() + 6) % 7;
+              const length = new Date(year, month + 1, 0).getDate();
+              return (
+                <View key={month} style={styles.month}>
+                  <Text style={styles.monthLabel}>
+                    {new Intl.DateTimeFormat(locale, { month: "short" }).format(
+                      startDate,
+                    )}
+                  </Text>
+                  <View style={styles.days}>
+                    {Array.from({ length: 42 }, (_, cell) => {
+                      const day = cell - offset + 1;
+                      const date = toDateKey(new Date(year, month, day));
+                      return (
+                        <View key={cell} style={styles.dayCell}>
+                          {day > 0 && day <= length ? (
+                            <View
+                              style={[
+                                styles.day,
+                                {
+                                  backgroundColor:
+                                    heatColors[
+                                      Math.min(
+                                        counts.get(date) ?? 0,
+                                        heatColors.length - 1,
+                                      )
+                                    ],
+                                },
+                              ]}
+                            />
+                          ) : null}
+                        </View>
+                      );
+                    })}
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        ))}
         <View style={styles.legend}>
           <Text style={styles.caption}>Less</Text>
-          <View style={[styles.day, styles.legendDay]} />
-          <View style={[styles.day, styles.activeDay]} />
+          {heatColors.map((color) => (
+            <View
+              key={color}
+              style={[styles.legendDay, { backgroundColor: color }]}
+            />
+          ))}
           <Text style={styles.caption}>More</Text>
         </View>
       </KeeplyCard>
@@ -112,7 +204,7 @@ export default function HistoryScreen() {
         </View>
         <View style={[styles.stat, { backgroundColor: colors.blueSoft }]}>
           <Text style={styles.statNumber}>{events.length}</Text>
-          <Text style={styles.statLabel}>this period</Text>
+          <Text style={styles.statLabel}>{year}</Text>
         </View>
         <View style={[styles.stat, { backgroundColor: colors.greenSoft }]}>
           <Text style={styles.statNumber}>{streak}</Text>
@@ -121,7 +213,8 @@ export default function HistoryScreen() {
       </View>
       <Text style={styles.section}>{t("history.timeline")}</Text>
       {loading ? <Text style={styles.body}>{t("common.loading")}</Text> : null}
-      {events.map((event) => (
+      {error ? <Text style={styles.body}>{t("history.error")}</Text> : null}
+      {filtered.slice(0, visibleCount).map((event) => (
         <Pressable
           key={event.id}
           onPress={() => router.push(`/item/${event.libraryItemId}`)}
@@ -133,7 +226,7 @@ export default function HistoryScreen() {
               </View>
               <View style={styles.eventCopy}>
                 <Text style={styles.date}>
-                  {formatDateKey(event.consumedOn)}
+                  {formatDateKey(event.consumedOn, locale)}
                 </Text>
                 <Text style={styles.eventTitle}>{event.title}</Text>
                 {event.rating ? (
@@ -145,12 +238,28 @@ export default function HistoryScreen() {
           </KeeplyCard>
         </Pressable>
       ))}
-      {!loading && !events.length ? (
+      {filtered.length > visibleCount ? (
+        <KeeplyChoice
+          label={t("history.loadMore")}
+          value="more"
+          selected={false}
+          onPress={() => setVisibleCount((count) => count + 20)}
+        />
+      ) : null}
+      {!loading && !error && !filtered.length ? (
         <Text style={styles.body}>{t("history.emptyDescription")}</Text>
       ) : null}
     </KeeplyScreen>
   );
 }
+
+const heatColors = [
+  "#E5E9DF",
+  colors.greenSoft,
+  "#52B993",
+  "#258365",
+  colors.accent,
+];
 
 const styles = StyleSheet.create({
   heading: {
@@ -158,12 +267,14 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  title: { ...typography.display, color: colors.ink },
-  months: { ...typography.label, color: colors.ink, marginBottom: spacing.md },
-  calendar: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
-  day: { width: 13, height: 13, borderRadius: 3, backgroundColor: "#E5E9DF" },
-  activeDay: { backgroundColor: "#52B993" },
-  legendDay: { backgroundColor: colors.greenSoft },
+  title: { ...typography.display, color: colors.ink, flex: 1 },
+  calendar: { flexDirection: "row", gap: spacing.xs },
+  month: { flex: 1, gap: spacing.xs },
+  monthLabel: { fontSize: 11, color: colors.ink, textAlign: "center" },
+  days: { flexDirection: "row", flexWrap: "wrap" },
+  dayCell: { width: "14.28%", aspectRatio: 1, padding: 0.5 },
+  day: { flex: 1, borderRadius: 1 },
+  legendDay: { width: 12, height: 12, borderRadius: 2 },
   legend: {
     flexDirection: "row",
     alignItems: "center",
