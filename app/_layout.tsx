@@ -19,11 +19,7 @@ function RootNavigator() {
       <StatusBar style="dark" />
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="auth/confirm" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="auth/reset-password"
-          options={{ headerShown: false }}
-        />
+        <Stack.Screen name="auth" options={{ headerShown: false }} />
         <Stack.Screen
           name="+not-found"
           options={{ title: t("errors.notFoundTitle") }}

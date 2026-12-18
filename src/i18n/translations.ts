@@ -19,6 +19,8 @@ export const translations = {
       library: "Library",
       search: "Search",
       history: "History",
+      add: "Add",
+      activity: "Activity",
       profile: "Profile",
     },
     status: {
@@ -273,6 +275,8 @@ export const translations = {
       library: "Biblioteca",
       search: "Buscar",
       history: "Historial",
+      add: "Añadir",
+      activity: "Actividad",
       profile: "Perfil",
     },
     status: {
