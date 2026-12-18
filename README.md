@@ -1,5 +1,7 @@
 # Keeply
 
+La preparación de la beta, los recorridos de validación y los requisitos de distribución están en [release/README.md](release/README.md).
+
 A mobile app for organizing books, movies, TV series, games, and anime,
 and keeping a history of each time you enjoy them.
 
