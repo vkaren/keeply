@@ -17,6 +17,7 @@ export default function TabLayout() {
 
   return (
     <Tabs
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.ink,
@@ -81,6 +82,13 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen name="search" options={{ href: null }} />
+      <Tabs.Screen
+        name="item/[id]/index"
+        options={{
+          tabBarButton: () => null,
+          tabBarItemStyle: { display: "none" },
+        }}
+      />
     </Tabs>
   );
 }

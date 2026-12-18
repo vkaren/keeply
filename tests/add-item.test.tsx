@@ -70,4 +70,5 @@ it("suggests a catalog cover from Add and saves it with the requested consumptio
       }),
     ),
   );
+  expect(screen).toHavePathname("/item/hobbit");
 });

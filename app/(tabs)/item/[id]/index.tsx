@@ -12,15 +12,15 @@ import {
   listConsumptionEvents,
   type ConsumptionEvent,
   type LibraryItem,
-} from "../../../src/data";
+} from "../../../../src/data";
 import {
   KeeplyButton,
   KeeplyCard,
   KeeplyScreen,
   KeeplyStamp,
-} from "../../../src/components";
-import { useTranslation } from "../../../src/i18n";
-import { colors, spacing, typography } from "../../../src/theme";
+} from "../../../../src/components";
+import { useTranslation } from "../../../../src/i18n";
+import { colors, spacing, typography } from "../../../../src/theme";
 
 export default function ItemDetailScreen() {
   const { t } = useTranslation();
@@ -41,7 +41,9 @@ export default function ItemDetailScreen() {
   const [eventDeleteError, setEventDeleteError] = useState("");
 
   const load = useCallback(async () => {
-    if (!itemId) return;
+    if (!itemId) {
+      return;
+    }
     try {
       const [nextItem, nextEvents] = await Promise.all([
         getLibraryItem(db, itemId),
@@ -96,9 +98,26 @@ export default function ItemDetailScreen() {
     }
   }
 
+  const backButton = (
+    <KeeplyButton
+      onPress={() => {
+        if (router.canGoBack()) {
+          router.back();
+        } else {
+          router.replace("/(tabs)");
+        }
+      }}
+      style={styles.backButton}
+      variant="secondary"
+    >
+      {t("common.back")}
+    </KeeplyButton>
+  );
+
   if (error) {
     return (
       <KeeplyScreen>
+        {backButton}
         <Text style={styles.error}>{t("errors.generic")}</Text>
         <KeeplyButton onPress={() => void load()}>
           {t("common.retry")}
@@ -110,6 +129,7 @@ export default function ItemDetailScreen() {
   if (!item) {
     return (
       <KeeplyScreen>
+        {backButton}
         <Text style={styles.body}>{t("common.loading")}</Text>
       </KeeplyScreen>
     );
@@ -117,6 +137,7 @@ export default function ItemDetailScreen() {
 
   return (
     <KeeplyScreen>
+      {backButton}
       <View style={styles.header}>
         <Text style={styles.eyebrow}>{item.type}</Text>
         <Text accessibilityRole="header" style={styles.title}>
@@ -275,6 +296,7 @@ export default function ItemDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  backButton: { alignSelf: "flex-start" },
   header: { gap: spacing.sm },
   eyebrow: { ...typography.label, color: colors.accent },
   title: { ...typography.display, color: colors.ink },

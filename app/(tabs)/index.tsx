@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   FlatList,
   Image,
@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 
 import {
@@ -38,21 +38,23 @@ export default function LibraryScreen() {
   const [statuses, setStatuses] = useState<ItemStatus[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    listLibraryItems(db, {
-      filters: { query, types, statuses },
-      sort: "added_at",
-      pageSize: 1000,
-    })
-      .then((result) => active && setItems(result.items))
-      .catch(() => active && setItems([]))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, [db, query, statuses, types]);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      setLoading(true);
+      listLibraryItems(db, {
+        filters: { query, types, statuses },
+        sort: "added_at",
+        pageSize: 1000,
+      })
+        .then((result) => active && setItems(result.items))
+        .catch(() => active && setItems([]))
+        .finally(() => active && setLoading(false));
+      return () => {
+        active = false;
+      };
+    }, [db, query, statuses, types]),
+  );
 
   const typeLabel = (type: MediaType) =>
     t(

@@ -241,7 +241,11 @@ export default function ItemFormScreen() {
         await clearItemDraft().catch(() => undefined);
         setDraft(newDraft);
       }
-      router.replace(`/item/${item.id}`);
+      if (itemId && router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace(`/item/${item.id}`);
+      }
     } catch (submissionError) {
       setError(
         submissionError instanceof Error
