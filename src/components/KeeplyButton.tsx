@@ -27,6 +27,10 @@ export function KeeplyButton({
     <Pressable
       {...props}
       accessibilityRole={props.accessibilityRole ?? "button"}
+      accessibilityState={{
+        ...props.accessibilityState,
+        disabled: Boolean(props.disabled),
+      }}
       style={(state) => [
         styles.base,
         variant === "primary" ? styles.primary : styles.secondary,
@@ -57,7 +61,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   primary: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentStrong,
   },
   secondary: {
     backgroundColor: colors.surface,

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import {
@@ -21,50 +22,85 @@ import {
 import { isSupabaseConfigured } from "../../src/lib/supabase";
 
 export default function FeedScreen() {
-  const { t } = useTranslation();
+  const { locale, t } = useTranslation();
   const [tab, setTab] = useState<"friends" | "notifications">("friends");
   const [events, setEvents] = useState<ActivityEvent[]>([]);
   const [query, setQuery] = useState("");
   const [users, setUsers] = useState<UserSummary[]>([]);
   const [showSearch, setShowSearch] = useState(false);
+  const [error, setError] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [following, setFollowing] = useState<string | null>(null);
 
-  useEffect(() => {
-    void getFeed()
-      .then(setEvents)
-      .catch(() => setEvents([]));
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      setEvents([]);
+      setError(false);
+      void getFeed()
+        .then((items) => {
+          if (active) {
+            setEvents(items);
+          }
+        })
+        .catch(() => {
+          if (active && isSupabaseConfigured) {
+            setError(true);
+          }
+        });
+      return () => {
+        active = false;
+      };
+    }, [reload]),
+  );
   useEffect(() => {
     if (!showSearch || query.trim().length < 2) {
       setUsers([]);
       return;
     }
+    let active = true;
     const timeout = setTimeout(() => {
       void searchUsers(query)
-        .then(setUsers)
-        .catch(() => setUsers([]));
+        .then((items) => {
+          if (active) {
+            setUsers(items);
+          }
+        })
+        .catch(() => {
+          if (active) {
+            setUsers([]);
+            setError(true);
+          }
+        });
     }, 250);
-    return () => clearTimeout(timeout);
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+    };
   }, [query, showSearch]);
 
   return (
     <KeeplyScreen>
       <View style={styles.header}>
         <Text accessibilityRole="header" style={styles.title}>
-          Activity
+          {t("navigation.activity")}
         </Text>
-        <Pressable onPress={() => setShowSearch((value) => !value)}>
-          <Text style={styles.find}>Find friends</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setShowSearch((value) => !value)}
+        >
+          <Text style={styles.find}>{t("social.users")}</Text>
         </Pressable>
       </View>
       <KeeplyChoiceRow>
         <KeeplyChoice
-          label="Friends"
+          label={t("beta.friends")}
           onPress={() => setTab("friends")}
           selected={tab === "friends"}
           value="friends"
         />
         <KeeplyChoice
-          label="Notifications"
+          label={t("beta.notifications")}
           onPress={() => setTab("notifications")}
           selected={tab === "notifications"}
           value="notifications"
@@ -74,9 +110,9 @@ export default function FeedScreen() {
         <KeeplyCard>
           <KeeplyField
             autoCapitalize="none"
-            label="Find friends"
+            label={t("social.users")}
             onChangeText={setQuery}
-            placeholder="Search by username"
+            placeholder={t("social.userSearchPlaceholder")}
             value={query}
           />
           {users.map((user) => (
@@ -88,36 +124,60 @@ export default function FeedScreen() {
               </View>
               <Text style={styles.username}>@{user.username}</Text>
               <KeeplyButton
-                onPress={() => void followUser(user.id)}
+                disabled={following !== null}
+                onPress={() => {
+                  setFollowing(user.id);
+                  void followUser(user.id)
+                    .then(() => {
+                      setUsers((current) =>
+                        current.filter((entry) => entry.id !== user.id),
+                      );
+                      setReload((value) => value + 1);
+                    })
+                    .catch(() => {
+                      setError(true);
+                    })
+                    .finally(() => {
+                      setFollowing(null);
+                    });
+                }}
                 textStyle={styles.followText}
                 variant="secondary"
               >
-                Follow
+                {t("social.follow")}
               </KeeplyButton>
             </View>
           ))}
           {isSupabaseConfigured && query.length > 1 && !users.length ? (
-            <Text style={styles.body}>No public users found.</Text>
+            <Text style={styles.body}>{t("beta.noUsers")}</Text>
           ) : null}
         </KeeplyCard>
       ) : null}
       {!isSupabaseConfigured ? (
         <KeeplyCard>
-          <Text style={styles.body}>
-            Connect an account to search and follow friends.
-          </Text>
+          <Text style={styles.body}>{t("beta.connect")}</Text>
         </KeeplyCard>
       ) : null}
       {tab === "notifications" ? (
         <KeeplyCard>
-          <Text style={styles.eventTitle}>You are all caught up.</Text>
-          <Text style={styles.body}>
-            New follows and activity will appear here.
-          </Text>
+          <Text style={styles.eventTitle}>{t("beta.caughtUp")}</Text>
+          <Text style={styles.body}>{t("beta.notificationsEmpty")}</Text>
         </KeeplyCard>
       ) : null}
       {tab === "friends" && !events.length ? (
         <Text style={styles.body}>{t("social.emptyFeed")}</Text>
+      ) : null}
+      {error ? (
+        <KeeplyCard>
+          <Text accessibilityRole="alert">{t("errors.generic")}</Text>
+          <KeeplyButton
+            onPress={() => {
+              setReload((value) => value + 1);
+            }}
+          >
+            {t("common.retry")}
+          </KeeplyButton>
+        </KeeplyCard>
       ) : null}
       {tab === "friends"
         ? events.map((event) => (
@@ -130,12 +190,16 @@ export default function FeedScreen() {
                 </View>
                 <View style={styles.eventCopy}>
                   <Text style={styles.eventTitle}>
-                    {event.actor.username}{" "}
-                    {event.activityType.replaceAll("_", " ")}
+                    {event.actor.username} {t(`beta.${event.activityType}`)}
                   </Text>
                   <Text style={styles.body}>{event.title}</Text>
                 </View>
-                <Text style={styles.time}>now</Text>
+                <Text style={styles.time}>
+                  {new Intl.DateTimeFormat(locale, {
+                    month: "short",
+                    day: "numeric",
+                  }).format(new Date(event.occurredAt))}
+                </Text>
               </View>
             </KeeplyCard>
           ))
@@ -151,7 +215,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   title: { ...typography.display, color: colors.ink },
-  find: { ...typography.label, color: colors.accent },
+  find: { ...typography.label, color: colors.accentStrong },
   body: { ...typography.body, color: colors.muted },
   eventHeader: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   eventCopy: { flex: 1 },

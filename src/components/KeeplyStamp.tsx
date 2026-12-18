@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.yellowSoft,
   },
   symbol: {
-    color: colors.accent,
+    color: colors.accentStrong,
     fontSize: 15,
     lineHeight: 17,
   },

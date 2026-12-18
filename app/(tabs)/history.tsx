@@ -240,20 +240,20 @@ export default function HistoryScreen() {
           </View>
         ))}
         <View style={styles.legend}>
-          <Text style={styles.caption}>Less</Text>
+          <Text style={styles.caption}>{t("beta.less")}</Text>
           {heatColors.map((color) => (
             <View
               key={color}
               style={[styles.legendDay, { backgroundColor: color }]}
             />
           ))}
-          <Text style={styles.caption}>More</Text>
+          <Text style={styles.caption}>{t("beta.more")}</Text>
         </View>
       </KeeplyCard>
       <View style={styles.stats}>
         <View style={[styles.stat, { backgroundColor: colors.yellowSoft }]}>
           <Text style={styles.statNumber}>{completed}</Text>
-          <Text style={styles.statLabel}>titles</Text>
+          <Text style={styles.statLabel}>{t("beta.titles")}</Text>
         </View>
         <View style={[styles.stat, { backgroundColor: colors.blueSoft }]}>
           <Text style={styles.statNumber}>{filtered.length}</Text>
@@ -263,7 +263,7 @@ export default function HistoryScreen() {
         </View>
         <View style={[styles.stat, { backgroundColor: colors.greenSoft }]}>
           <Text style={styles.statNumber}>{streak}</Text>
-          <Text style={styles.statLabel}>day streak</Text>
+          <Text style={styles.statLabel}>{t("beta.dayStreak")}</Text>
         </View>
       </View>
       <Text style={styles.section}>{t("history.timeline")}</Text>
@@ -366,6 +366,6 @@ const styles = StyleSheet.create({
   eventCopy: { flex: 1, gap: 2 },
   date: { ...typography.caption, color: colors.muted },
   eventTitle: { ...typography.label, color: colors.ink },
-  rating: { ...typography.caption, color: colors.accent },
+  rating: { ...typography.caption, color: colors.accentStrong },
   chevron: { fontSize: 28, color: colors.ink },
 });

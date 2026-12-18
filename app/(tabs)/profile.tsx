@@ -195,15 +195,15 @@ export default function ProfileScreen() {
       <View style={styles.stats}>
         <View style={[styles.stat, { backgroundColor: colors.yellowSoft }]}>
           <Text style={styles.statNumber}>{libraryCount}</Text>
-          <Text style={styles.statLabel}>Library</Text>
+          <Text style={styles.statLabel}>{t("beta.library")}</Text>
         </View>
         <View style={[styles.stat, { backgroundColor: colors.greenSoft }]}>
           <Text style={styles.statNumber}>{completedCount}</Text>
-          <Text style={styles.statLabel}>Completed</Text>
+          <Text style={styles.statLabel}>{t("beta.completed")}</Text>
         </View>
         <View style={[styles.stat, { backgroundColor: colors.blueSoft }]}>
           <Text style={styles.statNumber}>{progressCount}</Text>
-          <Text style={styles.statLabel}>In progress</Text>
+          <Text style={styles.statLabel}>{t("beta.inProgress")}</Text>
         </View>
       </View>
       {draft ? (

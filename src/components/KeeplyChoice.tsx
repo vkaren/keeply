@@ -41,7 +41,7 @@ export function KeeplyChoiceRow({ children }: KeeplyChoiceRowProps) {
 const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   choice: {
-    minHeight: 34,
+    minHeight: 44,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     justifyContent: "center",

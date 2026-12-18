@@ -75,7 +75,9 @@ export default function LibraryScreen() {
             <Text style={styles.brandDot}>.</Text>
           </Text>
         </View>
-        <Text style={styles.count}>{items.length} titles</Text>
+        <Text style={styles.count}>
+          {items.length} {t("beta.titles")}
+        </Text>
         <Text accessibilityRole="header" style={styles.title}>
           {t("library.title")}
         </Text>
@@ -268,5 +270,5 @@ const styles = StyleSheet.create({
   },
   completedBadge: { backgroundColor: colors.greenSoft },
   statusText: { fontSize: 10, color: colors.ink, fontWeight: "700" },
-  rating: { ...typography.caption, color: colors.accent, marginTop: 3 },
+  rating: { ...typography.caption, color: colors.accentStrong, marginTop: 3 },
 });

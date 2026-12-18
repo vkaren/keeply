@@ -291,7 +291,7 @@ export default function ItemDetailScreen() {
 const styles = StyleSheet.create({
   cover: { width: "100%", height: 240, alignSelf: "center" },
   header: { gap: spacing.sm },
-  eyebrow: { ...typography.label, color: colors.accent },
+  eyebrow: { ...typography.label, color: colors.accentStrong },
   title: { ...typography.display, color: colors.ink },
   section: { ...typography.heading, color: colors.ink },
   body: { ...typography.body, color: colors.muted },
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   eventDate: { ...typography.heading, color: colors.ink },
-  rating: { ...typography.label, color: colors.accent },
+  rating: { ...typography.label, color: colors.accentStrong },
   eventActions: { flexDirection: "row", gap: spacing.xl },
   link: { ...typography.label, color: colors.ink },
   error: { ...typography.body, color: colors.danger },

@@ -137,7 +137,7 @@ function providerLabel(result: CatalogResult) {
 
 const styles = StyleSheet.create({
   title: { ...typography.display, color: colors.ink },
-  eyebrow: { ...typography.label, color: colors.accent },
+  eyebrow: { ...typography.label, color: colors.accentStrong },
   heading: { ...typography.heading, color: colors.ink },
   body: { ...typography.body, color: colors.muted },
   caption: { ...typography.caption, color: colors.muted },
