@@ -22,7 +22,8 @@
             "Cross-Origin-Opener-Policy": "same-origin"
           }
         }
-      ]
+      ],
+      "expo-splash-screen"
     ]
   }
 }

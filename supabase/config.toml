@@ -1,5 +1,13 @@
 project_id = "keeply"
 
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/confirm", "http://localhost:3000/auth/reset-password", "keeply-dev://auth/confirm", "keeply-dev://auth/reset-password"]
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+
 [functions.catalog-search]
 enabled = true
 verify_jwt = false
