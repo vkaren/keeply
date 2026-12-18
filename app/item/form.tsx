@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
@@ -16,6 +16,7 @@ import {
   getItemDraft,
   getLibraryItem,
   ITEM_STATUSES,
+  MAX_INITIAL_CONSUMPTIONS,
   MEDIA_TYPES,
   saveItemDraft,
   updateLibraryItem,
@@ -36,6 +37,20 @@ type ItemDraft = {
   rating: number | null;
   tagsText: string;
   notesPrivate: string;
+  consumptionCount: string;
+};
+
+const newDraft: ItemDraft = {
+  title: "",
+  type: "book",
+  status: "completed",
+  progressValue: "",
+  progressTotal: "",
+  progressUnit: "",
+  rating: null,
+  tagsText: "",
+  notesPrivate: "",
+  consumptionCount: "1",
 };
 
 export default function ItemFormScreen() {
@@ -44,19 +59,11 @@ export default function ItemFormScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string }>();
   const itemId = typeof params.id === "string" ? params.id : undefined;
-  const [draft, setDraft] = useState<ItemDraft>({
-    title: "",
-    type: "book",
-    status: "planned",
-    progressValue: "",
-    progressTotal: "",
-    progressUnit: "",
-    rating: null,
-    tagsText: "",
-    notesPrivate: "",
-  });
+  const [draft, setDraft] = useState(newDraft);
   const [error, setError] = useState("");
   const [hydrated, setHydrated] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const submitInProgress = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -74,11 +81,18 @@ export default function ItemFormScreen() {
             rating: item.rating,
             tagsText: item.tags.join(", "),
             notesPrivate: item.notesPrivate,
+            consumptionCount: String(item.consumptionCount),
           });
         }
       } else {
         const saved = await getItemDraft<ItemDraft>();
-        if (active && saved) setDraft(saved);
+        if (active && saved) {
+          setDraft(
+            saved.consumptionCount === undefined && !saved.title.trim()
+              ? newDraft
+              : { ...newDraft, ...saved },
+          );
+        }
       }
       if (active) setHydrated(true);
     })().catch(() => active && setError(t("errors.generic")));
@@ -99,7 +113,23 @@ export default function ItemFormScreen() {
     setDraft((current) => ({ ...current, [key]: value }));
 
   async function submit() {
+    if (!hydrated || submitInProgress.current) {
+      return;
+    }
     setError("");
+    const countText = draft.consumptionCount.trim();
+    const count = Number(countText);
+    if (
+      !itemId &&
+      (!/^\d+$/.test(countText) || count > MAX_INITIAL_CONSUMPTIONS)
+    ) {
+      setError(
+        t("item.invalidConsumptionCount", { max: MAX_INITIAL_CONSUMPTIONS }),
+      );
+      return;
+    }
+    submitInProgress.current = true;
+    setSaving(true);
     try {
       const input = {
         title: draft.title,
@@ -114,9 +144,17 @@ export default function ItemFormScreen() {
       };
       const item = itemId
         ? await updateLibraryItem(db, itemId, input)
-        : await createLibraryItem(db, input);
-      if (!item) throw new Error(t("errors.generic"));
-      await clearItemDraft();
+        : await createLibraryItem(db, {
+            ...input,
+            initialConsumptionCount: count,
+          });
+      if (!item) {
+        throw new Error(t("errors.generic"));
+      }
+      if (!itemId) {
+        await clearItemDraft().catch(() => undefined);
+        setDraft(newDraft);
+      }
       router.replace(`/item/${item.id}`);
     } catch (submissionError) {
       setError(
@@ -124,6 +162,9 @@ export default function ItemFormScreen() {
           ? submissionError.message
           : t("errors.generic"),
       );
+    } finally {
+      submitInProgress.current = false;
+      setSaving(false);
     }
   }
 
@@ -163,6 +204,15 @@ export default function ItemFormScreen() {
             />
           ))}
         </KeeplyChoiceRow>
+        {!itemId ? (
+          <KeeplyField
+            accessibilityLabel={t("item.consumptionCount")}
+            keyboardType="number-pad"
+            label={t("item.consumptionCount")}
+            onChangeText={(value) => update("consumptionCount", value)}
+            value={draft.consumptionCount}
+          />
+        ) : null}
         <Text style={styles.section}>{t("item.progress")}</Text>
         <KeeplyField
           keyboardType="decimal-pad"
@@ -228,7 +278,9 @@ export default function ItemFormScreen() {
           value={draft.notesPrivate}
         />
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        <KeeplyButton onPress={submit}>{t("item.saveItem")}</KeeplyButton>
+        <KeeplyButton disabled={!hydrated || saving} onPress={submit}>
+          {saving ? t("common.loading") : t("item.saveItem")}
+        </KeeplyButton>
       </View>
     </KeeplyScreen>
   );

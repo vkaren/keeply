@@ -2,6 +2,8 @@ import type { SQLiteDatabase } from "expo-sqlite";
 
 import { LOCAL_PROFILE_ID } from "./schema";
 import { listLibraryItems } from "./library-query";
+import { toDateKey } from "./dates";
+import { MAX_INITIAL_CONSUMPTIONS } from "./types";
 import {
   normalizeTags,
   validateConsumption,
@@ -94,8 +96,19 @@ export async function createLibraryItem(
   input: CreateLibraryItemInput,
 ) {
   const validation = validateLibraryItem(input);
-  if (!validation.valid)
+  if (!validation.valid) {
     throw new Error(Object.values(validation.errors).join(" "));
+  }
+  const count = input.initialConsumptionCount ?? 0;
+  if (
+    !Number.isInteger(count) ||
+    count < 0 ||
+    count > MAX_INITIAL_CONSUMPTIONS
+  ) {
+    throw new Error(
+      `Enter a consumption count between 0 and ${MAX_INITIAL_CONSUMPTIONS}.`,
+    );
+  }
 
   const itemId = id();
   const titleId = id();
@@ -138,6 +151,15 @@ export async function createLibraryItem(
       [itemId, input.notesPrivate?.trim() ?? ""],
     );
     await saveTags(db, itemId, input.tags ?? []);
+    const consumedOn = toDateKey();
+    for (let index = 0; index < count; index += 1) {
+      await db.runAsync(
+        `INSERT INTO consumption_events
+          (id, library_item_id, consumed_on, rating, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [id(), itemId, consumedOn, input.rating ?? null, timestamp, timestamp],
+      );
+    }
   });
   return getLibraryItem(db, itemId);
 }

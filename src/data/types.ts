@@ -120,7 +120,10 @@ export type CreateLibraryItemInput = {
   notesPrivate?: string;
   coverUrl?: string | null;
   source?: CatalogSource | null;
+  initialConsumptionCount?: number;
 };
+
+export const MAX_INITIAL_CONSUMPTIONS = 1000;
 
 export type CreateConsumptionInput = {
   libraryItemId: string;

@@ -19,7 +19,8 @@ export function catalogResultToLibraryInput(
   return {
     title: title.trim(),
     type: result.mediaType,
-    status: "planned",
+    status: "completed",
+    initialConsumptionCount: 1,
     tags: result.genres ?? [],
     coverUrl: result.coverUrl ?? null,
     source: {

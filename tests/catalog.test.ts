@@ -45,11 +45,12 @@ describe("catalog contracts", () => {
     ]);
   });
 
-  it("converts an external result into a planned library item", () => {
+  it("defaults a catalog import to completed with one consumption", () => {
     expect(catalogResultToLibraryInput(result, "Edited title")).toEqual({
       title: "Edited title",
       type: "movie",
-      status: "planned",
+      status: "completed",
+      initialConsumptionCount: 1,
       tags: ["Drama"],
       coverUrl: result.coverUrl,
       source: {
