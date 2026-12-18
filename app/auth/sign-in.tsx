@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { Link, useRouter } from "expo-router";
 
@@ -19,8 +19,13 @@ export default function SignInScreen() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const inFlight = useRef(false);
+  const [pending, setPending] = useState(false);
 
   function submit() {
+    if (inFlight.current) {
+      return;
+    }
     if (!email || !password) {
       return setError(t("auth.required"));
     }
@@ -29,17 +34,29 @@ export default function SignInScreen() {
       return setError(t("auth.invalidEmail"));
     }
 
-    void supabaseAuthRepository.signIn(email, password).then((result) => {
-      setError("");
-      if (!result.ok) {
-        setError(result.message ?? t("errors.generic"));
-      } else if (result.kind === "signed_in") {
-        setMessage("");
-        router.replace("/");
-      } else {
-        setMessage(t("auth.notConfigured"));
-      }
-    });
+    inFlight.current = true;
+    setPending(true);
+    setMessage("");
+    void supabaseAuthRepository
+      .signIn(email, password)
+      .then((result) => {
+        setError("");
+        if (!result.ok) {
+          setError(result.message ?? t("errors.generic"));
+        } else if (result.kind === "signed_in") {
+          setMessage("");
+          router.replace("/");
+        } else {
+          setMessage(t("auth.notConfigured"));
+        }
+      })
+      .catch(() => {
+        setError(t("errors.generic"));
+      })
+      .finally(() => {
+        inFlight.current = false;
+        setPending(false);
+      });
   }
 
   return (
@@ -61,9 +78,15 @@ export default function SignInScreen() {
           secureTextEntry
           value={password}
         />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+        ) : null}
         {message ? <Text style={styles.message}>{message}</Text> : null}
-        <KeeplyButton onPress={submit}>{t("auth.signIn")}</KeeplyButton>
+        <KeeplyButton disabled={pending} onPress={submit}>
+          {t("auth.signIn")}
+        </KeeplyButton>
         <Link href="/auth/forgot-password" style={styles.link}>
           {t("auth.forgotPassword")}
         </Link>

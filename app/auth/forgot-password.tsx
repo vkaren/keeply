@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { Link } from "expo-router";
 
@@ -17,8 +17,13 @@ export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const inFlight = useRef(false);
+  const [pending, setPending] = useState(false);
 
   function submit() {
+    if (inFlight.current) {
+      return;
+    }
     if (!email) {
       return setError(t("auth.required"));
     }
@@ -27,14 +32,26 @@ export default function ForgotPasswordScreen() {
       return setError(t("auth.invalidEmail"));
     }
 
-    void supabaseAuthRepository.requestPasswordReset(email).then((result) => {
-      setError("");
-      if (result.ok && result.kind === "reset_sent") {
-        setMessage(t("auth.resetSent"));
-      } else if (!result.ok) {
-        setError(result.message ?? t("errors.generic"));
-      }
-    });
+    inFlight.current = true;
+    setPending(true);
+    setMessage("");
+    void supabaseAuthRepository
+      .requestPasswordReset(email)
+      .then((result) => {
+        setError("");
+        if (result.ok && result.kind === "reset_sent") {
+          setMessage(t("auth.resetSent"));
+        } else if (!result.ok) {
+          setError(result.message ?? t("errors.generic"));
+        }
+      })
+      .catch(() => {
+        setError(t("errors.generic"));
+      })
+      .finally(() => {
+        inFlight.current = false;
+        setPending(false);
+      });
   }
 
   return (
@@ -50,9 +67,15 @@ export default function ForgotPasswordScreen() {
           onChangeText={setEmail}
           value={email}
         />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+        ) : null}
         {message ? <Text style={styles.message}>{message}</Text> : null}
-        <KeeplyButton onPress={submit}>{t("auth.sendReset")}</KeeplyButton>
+        <KeeplyButton disabled={pending} onPress={submit}>
+          {t("auth.sendReset")}
+        </KeeplyButton>
         <Link href="/auth/sign-in" style={styles.link}>
           {t("auth.signIn")}
         </Link>

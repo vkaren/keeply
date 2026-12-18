@@ -15,6 +15,7 @@ import { supabase } from "../lib/supabase";
 export function KeeplyDatabaseProvider({ children }: PropsWithChildren) {
   const { t } = useTranslation();
   const [error, setError] = useState<Error | null>(null);
+  const [retry, setRetry] = useState(0);
   const [account, setAccount] = useState<string | null | undefined>(
     supabase ? undefined : null,
   );
@@ -52,7 +53,7 @@ export function KeeplyDatabaseProvider({ children }: PropsWithChildren) {
       active = false;
       data.subscription.unsubscribe();
     };
-  }, []);
+  }, [retry]);
   const onError = useCallback((failure: Error) => {
     // Expo SQLite calls this handler during its render.
     queueMicrotask(() => setError(failure));
@@ -68,7 +69,12 @@ export function KeeplyDatabaseProvider({ children }: PropsWithChildren) {
               : "library.error",
           )}
         </Text>
-        <KeeplyButton onPress={() => setError(null)}>
+        <KeeplyButton
+          onPress={() => {
+            setError(null);
+            setRetry((value) => value + 1);
+          }}
+        >
           {t("common.retry")}
         </KeeplyButton>
       </KeeplyScreen>
