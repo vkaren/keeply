@@ -45,8 +45,12 @@ export default function ProfileScreen() {
     });
     listLibraryItems(db, { pageSize: 1000 }).then((result) => {
       setLibraryCount(result.items.length);
-      setCompletedCount(result.items.filter((item) => item.status === "completed").length);
-      setProgressCount(result.items.filter((item) => item.status === "in_progress").length);
+      setCompletedCount(
+        result.items.filter((item) => item.status === "completed").length,
+      );
+      setProgressCount(
+        result.items.filter((item) => item.status === "in_progress").length,
+      );
     });
     if (isSupabaseConfigured) {
       getRemoteProfile()
@@ -124,8 +128,38 @@ export default function ProfileScreen() {
         {t("profile.title")}
       </Text>
       <Text style={styles.description}>{t("profile.description")}</Text>
-      <View style={styles.profileHero}><View style={styles.avatar}><Text style={styles.avatarText}>{(displayName || "SE").slice(0, 2).toUpperCase()}</Text></View><View style={styles.heroCopy}><Text style={styles.heroName}>{displayName || "Keeply guest"}</Text><Text style={styles.body}>@{shareSlug}</Text></View><KeeplyButton onPress={() => setMessage(t("common.edit"))} variant="secondary" textStyle={styles.smallButton}>{t("common.edit")}</KeeplyButton></View>
-      <View style={styles.stats}><View style={[styles.stat, { backgroundColor: colors.yellowSoft }]}><Text style={styles.statNumber}>{libraryCount}</Text><Text style={styles.statLabel}>Library</Text></View><View style={[styles.stat, { backgroundColor: colors.greenSoft }]}><Text style={styles.statNumber}>{completedCount}</Text><Text style={styles.statLabel}>Completed</Text></View><View style={[styles.stat, { backgroundColor: colors.blueSoft }]}><Text style={styles.statNumber}>{progressCount}</Text><Text style={styles.statLabel}>In progress</Text></View></View>
+      <View style={styles.profileHero}>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>
+            {(displayName || "SE").slice(0, 2).toUpperCase()}
+          </Text>
+        </View>
+        <View style={styles.heroCopy}>
+          <Text style={styles.heroName}>{displayName || "Keeply guest"}</Text>
+          <Text style={styles.body}>@{shareSlug}</Text>
+        </View>
+        <KeeplyButton
+          onPress={() => setMessage(t("common.edit"))}
+          variant="secondary"
+          textStyle={styles.smallButton}
+        >
+          {t("common.edit")}
+        </KeeplyButton>
+      </View>
+      <View style={styles.stats}>
+        <View style={[styles.stat, { backgroundColor: colors.yellowSoft }]}>
+          <Text style={styles.statNumber}>{libraryCount}</Text>
+          <Text style={styles.statLabel}>Library</Text>
+        </View>
+        <View style={[styles.stat, { backgroundColor: colors.greenSoft }]}>
+          <Text style={styles.statNumber}>{completedCount}</Text>
+          <Text style={styles.statLabel}>Completed</Text>
+        </View>
+        <View style={[styles.stat, { backgroundColor: colors.blueSoft }]}>
+          <Text style={styles.statNumber}>{progressCount}</Text>
+          <Text style={styles.statLabel}>In progress</Text>
+        </View>
+      </View>
       <KeeplyCard>
         {isSupabaseConfigured ? (
           <View style={styles.avatar}>
@@ -198,7 +232,12 @@ const styles = StyleSheet.create({
   smallButton: { fontSize: 12 },
   stats: { flexDirection: "row", gap: spacing.sm },
   stat: { flex: 1, borderRadius: 14, padding: spacing.md },
-  statNumber: { ...typography.display, color: colors.ink, fontSize: 26, lineHeight: 30 },
+  statNumber: {
+    ...typography.display,
+    color: colors.ink,
+    fontSize: 26,
+    lineHeight: 30,
+  },
   statLabel: { ...typography.caption, color: colors.ink },
   section: { ...typography.label, color: colors.ink },
   body: { ...typography.body, color: colors.muted },
