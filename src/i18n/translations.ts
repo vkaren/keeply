@@ -186,6 +186,7 @@ export const translations = {
       privacy: "Privacy",
     },
     profile: {
+      importGuest: "Import guest library",
       title: "Your profile",
       description: "Your Keeply space for the stories you want to revisit.",
       comingSoon: "Profile settings are coming soon.",
@@ -450,6 +451,7 @@ export const translations = {
       privacy: "Privacidad",
     },
     profile: {
+      importGuest: "Importar biblioteca de invitado",
       title: "Tu perfil",
       description:
         "Tu espacio en Keeply para las historias que quieres volver a disfrutar.",

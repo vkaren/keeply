@@ -18,6 +18,7 @@ import {
 } from "../../src/social";
 import { supabaseAuthRepository } from "../../src/auth";
 import { supabase } from "../../src/lib/supabase";
+import { importGuestLibrary } from "../../src/data/import-guest";
 import { useTranslation } from "../../src/i18n";
 import { colors, spacing, typography } from "../../src/theme";
 
@@ -260,6 +261,25 @@ export default function ProfileScreen() {
       {message ? <Text style={styles.saved}>{message}</Text> : null}
       {signedIn ? (
         <>
+          <KeeplyButton
+            disabled={saving}
+            variant="secondary"
+            onPress={() => {
+              setSaving(true);
+              void importGuestLibrary(db)
+                .then(() => {
+                  router.replace("/");
+                })
+                .catch(() => {
+                  setMessage(t("errors.generic"));
+                })
+                .finally(() => {
+                  setSaving(false);
+                });
+            }}
+          >
+            {t("profile.importGuest")}
+          </KeeplyButton>
           <KeeplyButton onPress={() => void signOut()} variant="secondary">
             {t("profile.signOut")}
           </KeeplyButton>
