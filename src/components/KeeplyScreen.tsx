@@ -13,7 +13,10 @@ export function KeeplyScreen({ children, scroll = true }: KeeplyScreenProps) {
   return (
     <SafeAreaView style={styles.safeArea} edges={["bottom", "left", "right"]}>
       {scroll ? (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
           {children}
         </ScrollView>
       ) : (
