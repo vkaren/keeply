@@ -20,50 +20,56 @@ export default function SignUpScreen() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [pending, setPending] = useState<"signup" | "resend" | null>(null);
 
-  async function submit() {
-    if (submitting) {
+  async function submit(action: "signup" | "resend") {
+    if (pending) {
       return;
     }
+    const address = email.trim();
     setMessage("");
-    if (!email || !password || !confirm) {
+    if (!address || (action === "signup" && (!password || !confirm))) {
       setError(t("auth.required"));
       return;
     }
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+    if (!/^\S+@\S+\.\S+$/.test(address)) {
       setError(t("auth.invalidEmail"));
       return;
     }
-    if (password !== confirm) {
+    if (action === "signup" && password !== confirm) {
       setError(t("auth.passwordMismatch"));
       return;
     }
     setError("");
-    setSubmitting(true);
+    setPending(action);
     try {
-      const result = await supabaseAuthRepository.signUp(
-        email.trim(),
-        password,
-      );
-      if (result.ok && result.kind === "verification_sent") {
-        setMessage(t("auth.verificationSent"));
+      const result =
+        action === "signup"
+          ? await supabaseAuthRepository.signUp(address, password)
+          : await supabaseAuthRepository.resendVerification(address);
+      if (result.ok && result.kind === "verification_requested") {
+        setMessage(t("auth.verificationRequested", { email: address }));
       } else if (result.ok && result.kind === "signed_in") {
         router.replace("/profile");
       } else if (!result.ok) {
-        setError(
-          result.message ??
-            t(
-              result.code === "not_configured"
-                ? "auth.notConfigured"
-                : "errors.generic",
-            ),
-        );
+        switch (result.code) {
+          case "not_configured":
+            setError(t("auth.notConfigured"));
+            break;
+          case "email_address_not_authorized":
+            setError(t("auth.emailNotAuthorized"));
+            break;
+          case "over_email_send_rate_limit":
+            setError(t("auth.emailRateLimit"));
+            break;
+          default:
+            setError(result.message ?? t("errors.generic"));
+        }
       }
     } catch {
       setError(t("errors.generic"));
     } finally {
-      setSubmitting(false);
+      setPending(null);
     }
   }
 
@@ -74,6 +80,7 @@ export default function SignUpScreen() {
       </Text>
       <KeeplyCard>
         <KeeplyField
+          accessibilityLabel={t("auth.email")}
           autoCapitalize="none"
           keyboardType="email-address"
           label={t("auth.email")}
@@ -92,10 +99,30 @@ export default function SignUpScreen() {
           secureTextEntry
           value={confirm}
         />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {message ? <Text style={styles.message}>{message}</Text> : null}
-        <KeeplyButton disabled={submitting} onPress={() => void submit()}>
-          {submitting ? t("common.loading") : t("auth.signUp")}
+        {error ? (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+        ) : null}
+        {message ? (
+          <Text accessibilityLiveRegion="polite" style={styles.message}>
+            {message}
+          </Text>
+        ) : null}
+        <KeeplyButton
+          disabled={Boolean(pending)}
+          onPress={() => void submit("signup")}
+        >
+          {t(pending === "signup" ? "common.loading" : "auth.signUp")}
+        </KeeplyButton>
+        <KeeplyButton
+          disabled={Boolean(pending)}
+          onPress={() => void submit("resend")}
+          variant="secondary"
+        >
+          {t(
+            pending === "resend" ? "common.loading" : "auth.resendVerification",
+          )}
         </KeeplyButton>
         <Link href="/auth/sign-in" style={styles.link}>
           {t("auth.signIn")}

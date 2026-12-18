@@ -234,7 +234,13 @@ export const translations = {
       password: "Password",
       confirmPassword: "Confirm password",
       sendReset: "Send reset link",
-      verificationSent: "Check your email to verify your account.",
+      verificationRequested:
+        "If your account still needs confirmation, check the inbox and spam folder for {{email}}.",
+      resendVerification: "Resend confirmation email",
+      emailNotAuthorized:
+        "The email service is not allowed to send to this address. Use an authorized test address or contact the app administrator.",
+      emailRateLimit:
+        "The email sending limit was reached. Wait before requesting another confirmation email.",
       confirmEmail: "Confirm your email",
       emailConfirmed: "Your email has been confirmed.",
       changePassword: "Change password",
@@ -494,7 +500,13 @@ export const translations = {
       password: "Contraseña",
       confirmPassword: "Confirmar contraseña",
       sendReset: "Enviar enlace",
-      verificationSent: "Revisa tu correo para verificar tu cuenta.",
+      verificationRequested:
+        "Si tu cuenta aún no está confirmada, revisa la bandeja de entrada y el correo no deseado de {{email}}.",
+      resendVerification: "Reenviar correo de confirmación",
+      emailNotAuthorized:
+        "El servicio de correo no puede enviar a esta dirección. Usa una dirección de prueba autorizada o contacta al administrador de la app.",
+      emailRateLimit:
+        "Se alcanzó el límite de envíos. Espera antes de solicitar otro correo de confirmación.",
       confirmEmail: "Confirma tu correo",
       emailConfirmed: "Tu correo ha sido confirmado.",
       changePassword: "Cambiar contraseña",

@@ -3,14 +3,17 @@ import { createURL } from "expo-linking";
 import { supabase } from "../lib/supabase";
 import type { AuthRepository, AuthResult } from "./repository";
 
-function failure(error: { message?: string } | null): AuthResult {
-  if (!supabase) {
-    return { ok: false, code: "not_configured" };
+function failure(error: { code?: string; message?: string }): AuthResult {
+  if (
+    error.code === "email_address_not_authorized" ||
+    error.code === "over_email_send_rate_limit"
+  ) {
+    return { ok: false, code: error.code, message: error.message };
   }
   return {
     ok: false,
     code: "unknown",
-    message: error?.message,
+    message: error.message,
   };
 }
 
@@ -37,7 +40,24 @@ export const supabaseAuthRepository: AuthRepository = {
     });
     return error
       ? failure(error)
-      : { ok: true, kind: data.session ? "signed_in" : "verification_sent" };
+      : {
+          ok: true,
+          kind: data.session ? "signed_in" : "verification_requested",
+        };
+  },
+
+  async resendVerification(email) {
+    if (!supabase) {
+      return { ok: false, code: "not_configured" };
+    }
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email,
+      options: { emailRedirectTo: createURL("auth/confirm") },
+    });
+    return error
+      ? failure(error)
+      : { ok: true, kind: "verification_requested" };
   },
 
   async requestPasswordReset(email) {

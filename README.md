@@ -89,6 +89,12 @@ Keep the Supabase email templates' confirmation link (`{{ .ConfirmationURL }}`)
 so the user returns to the redirect requested by the app. Request a new link
 after changing the redirects.
 
+For registration with addresses outside the Supabase organization, configure
+[custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp). Supabase's
+built-in sender is limited to organization members. If a verification email
+doesn't arrive, check Auth Logs around the signup request. Keeply's registration
+screen can request another confirmation email for an existing signup.
+
 Use the development server to open the app on a device.
 You can also use these commands:
 
