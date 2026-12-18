@@ -25,7 +25,11 @@ export function elapsedFrom(value: string, now = new Date(), locale = "en") {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const days = Math.max(
     0,
-    Math.floor((today.getTime() - start.getTime()) / DAY_MS),
+    Math.round(
+      (Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) -
+        Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) /
+        DAY_MS,
+    ),
   );
 
   if (days === 0) return locale.startsWith("es") ? "hoy" : "today";

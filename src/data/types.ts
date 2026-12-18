@@ -93,6 +93,7 @@ export type LibraryFilters = {
 };
 
 export type LibraryQuery = {
+  itemId?: string;
   filters?: LibraryFilters;
   sort?: LibrarySort;
   descending?: boolean;
@@ -126,6 +127,7 @@ export type CreateLibraryItemInput = {
 export const MAX_INITIAL_CONSUMPTIONS = 1000;
 
 export type CreateConsumptionInput = {
+  operationId?: string;
   libraryItemId: string;
   consumedOn: string;
   comment?: string;

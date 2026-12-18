@@ -5,6 +5,7 @@ import {
   type CreateConsumptionInput,
   type CreateLibraryItemInput,
 } from "./types";
+import { parseDateKey, toDateKey } from "./dates";
 
 export type ValidationResult = {
   valid: boolean;
@@ -72,7 +73,10 @@ export function validateConsumption(
   input: CreateConsumptionInput,
 ): ValidationResult {
   const errors: Partial<Record<string, string>> = {};
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.consumedOn)) {
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(input.consumedOn) ||
+    toDateKey(parseDateKey(input.consumedOn)) !== input.consumedOn
+  ) {
     errors.consumedOn = "Use a valid date in YYYY-MM-DD format.";
   }
 

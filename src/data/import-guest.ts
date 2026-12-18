@@ -3,6 +3,7 @@ import { openDatabaseAsync, type SQLiteDatabase } from "expo-sqlite";
 import { initializeDatabase } from "./schema";
 import { findLibraryItemBySource } from "./repository";
 import { listLibraryItems } from "./library-query";
+import { withDatabaseTransaction } from "./transaction";
 
 type Row = Record<string, string | number | null>;
 
@@ -39,7 +40,7 @@ export async function importGuestLibrary(target: SQLiteDatabase) {
     });
     let imported = 0;
     for (const item of items) {
-      await target.withTransactionAsync(async () => {
+      await withDatabaseTransaction(target, async () => {
         const done = await target.getFirstAsync(
           "SELECT source_id FROM guest_imports WHERE source_id = ?",
           [item.id],

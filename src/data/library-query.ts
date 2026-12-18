@@ -124,6 +124,10 @@ function addFilter(
 export function buildLibraryQuery(query: LibraryQuery = {}) {
   const conditions = ["li.profile_id = ?"];
   const params: Array<string | number | null> = [LOCAL_PROFILE_ID];
+  if (query.itemId) {
+    conditions.push("li.id = ?");
+    params.push(query.itemId);
+  }
   addFilter(query.filters, conditions, params);
   const where = conditions.join(" AND ");
   const order = SORT_COLUMNS[query.sort ?? "added_at"];

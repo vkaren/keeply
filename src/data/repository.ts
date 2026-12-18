@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
 import { LOCAL_PROFILE_ID } from "./schema";
+import { withDatabaseTransaction } from "./transaction";
 import { listLibraryItems } from "./library-query";
 import { toDateKey } from "./dates";
 import { MAX_INITIAL_CONSUMPTIONS } from "./types";
@@ -61,6 +62,7 @@ function toConsumptionEvent(row: ConsumptionRow): ConsumptionEvent {
 
 export async function getLibraryItem(db: SQLiteDatabase, itemId: string) {
   const result = await listLibraryItems(db, {
+    itemId,
     filters: { query: "" },
     page: 1,
     pageSize: 1000,
@@ -113,7 +115,7 @@ export async function createLibraryItem(
   const itemId = id();
   const titleId = id();
   const timestamp = now();
-  await db.withTransactionAsync(async () => {
+  await withDatabaseTransaction(db, async () => {
     await db.runAsync(
       "INSERT INTO titles (id, owner_id, title, type, cover_url, source_provider, source_id, source_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
@@ -179,7 +181,7 @@ export async function updateLibraryItem(
   if (!existing) throw new Error("The item does not exist.");
 
   const timestamp = now();
-  await db.withTransactionAsync(async () => {
+  await withDatabaseTransaction(db, async () => {
     await db.runAsync(
       "UPDATE titles SET title = ?, type = ?, cover_url = COALESCE(?, cover_url), updated_at = ? WHERE id = ?",
       [
@@ -290,11 +292,17 @@ export async function createConsumption(
   const validation = validateConsumption(input);
   if (!validation.valid)
     throw new Error(Object.values(validation.errors).join(" "));
-  const eventId = id();
+  const eventId = input.operationId ?? id();
+  const previous = (await listConsumptionEvents(db, input.libraryItemId)).find(
+    (event) => event.id === eventId,
+  );
+  if (previous) {
+    return previous;
+  }
   const timestamp = now();
-  await db.withTransactionAsync(async () => {
+  await withDatabaseTransaction(db, async () => {
     await db.runAsync(
-      `INSERT INTO consumption_events (id, library_item_id, consumed_on, comment, rating, created_at, updated_at)
+      `INSERT OR IGNORE INTO consumption_events (id, library_item_id, consumed_on, comment, rating, created_at, updated_at)
        SELECT ?, id, ?, ?, ?, ?, ? FROM library_items WHERE id = ? AND profile_id = ?`,
       [
         eventId,
@@ -308,8 +316,13 @@ export async function createConsumption(
       ],
     );
     await db.runAsync(
-      "INSERT INTO private_consumption_context (consumption_event_id, context_private) VALUES (?, ?)",
-      [eventId, input.contextPrivate?.trim() ?? ""],
+      "INSERT OR IGNORE INTO private_consumption_context (consumption_event_id, context_private) SELECT ?, ? WHERE EXISTS (SELECT 1 FROM consumption_events WHERE id = ? AND library_item_id = ?)",
+      [
+        eventId,
+        input.contextPrivate?.trim() ?? "",
+        eventId,
+        input.libraryItemId,
+      ],
     );
   });
   const event = (await listConsumptionEvents(db, input.libraryItemId)).find(
@@ -331,7 +344,7 @@ export async function updateConsumption(
   if (!validation.valid)
     throw new Error(Object.values(validation.errors).join(" "));
   const timestamp = now();
-  await db.withTransactionAsync(async () => {
+  await withDatabaseTransaction(db, async () => {
     await db.runAsync(
       `UPDATE consumption_events SET consumed_on = ?, comment = ?, rating = ?, updated_at = ?
        WHERE id = ?`,

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
@@ -24,6 +24,7 @@ import { useTranslation } from "../../../../src/i18n";
 import { colors, spacing, typography } from "../../../../src/theme";
 
 type ConsumptionDraft = {
+  operationId?: string;
   consumedOn: string;
   comment: string;
   rating: number | null;
@@ -45,6 +46,11 @@ export default function ConsumptionFormScreen() {
     contextPrivate: "",
   });
   const [error, setError] = useState("");
+  const submitting = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const operationId = useRef(
+    `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+  );
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -64,7 +70,10 @@ export default function ConsumptionFormScreen() {
         }
       } else {
         const saved = await getConsumptionDraft<ConsumptionDraft>(itemId);
-        if (active && saved) setDraft(saved);
+        if (active && saved) {
+          setDraft(saved);
+          operationId.current = saved.operationId ?? operationId.current;
+        }
       }
       if (active) setHydrated(true);
     })().catch(() => active && setError(t("errors.generic")));
@@ -74,7 +83,12 @@ export default function ConsumptionFormScreen() {
   }, [db, eventId, itemId, t]);
 
   useEffect(() => {
-    if (!eventId && hydrated) void saveConsumptionDraft(itemId, draft);
+    if (!eventId && hydrated) {
+      void saveConsumptionDraft(itemId, {
+        ...draft,
+        operationId: operationId.current,
+      }).catch(() => setError(t("errors.generic")));
+    }
   }, [draft, eventId, hydrated, itemId]);
 
   const update = <K extends keyof ConsumptionDraft>(
@@ -83,12 +97,21 @@ export default function ConsumptionFormScreen() {
   ) => setDraft((current) => ({ ...current, [key]: value }));
 
   async function submit() {
+    if (submitting.current || !hydrated) {
+      return;
+    }
+    submitting.current = true;
+    setSaving(true);
     setError("");
     try {
       if (eventId) {
         await updateConsumption(db, eventId, draft);
       } else {
-        await createConsumption(db, { libraryItemId: itemId, ...draft });
+        await createConsumption(db, {
+          ...draft,
+          libraryItemId: itemId,
+          operationId: operationId.current,
+        });
         await clearConsumptionDraft(itemId);
       }
       if (router.canGoBack()) {
@@ -102,6 +125,9 @@ export default function ConsumptionFormScreen() {
           ? submissionError.message
           : t("errors.generic"),
       );
+    } finally {
+      submitting.current = false;
+      setSaving(false);
     }
   }
 
@@ -153,7 +179,7 @@ export default function ConsumptionFormScreen() {
           value={draft.contextPrivate}
         />
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        <KeeplyButton onPress={submit}>
+        <KeeplyButton disabled={saving || !hydrated} onPress={submit}>
           {eventId ? t("common.save") : t("item.saveConsumption")}
         </KeeplyButton>
       </View>
