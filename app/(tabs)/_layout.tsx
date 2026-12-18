@@ -4,7 +4,13 @@ import { Text } from "react-native";
 import { useTranslation } from "../../src/i18n";
 import { colors, typography } from "../../src/theme";
 
-const icons = { home: "⌂", history: "◷", add: "+", activity: "♧", profile: "○" } as const;
+const icons = {
+  home: "⌂",
+  history: "◷",
+  add: "+",
+  activity: "♧",
+  profile: "○",
+} as const;
 
 export default function TabLayout() {
   const { t } = useTranslation();
@@ -48,7 +54,11 @@ export default function TabLayout() {
         options={{
           title: "Add",
           tabBarIcon: ({ color }) => (
-            <Text style={{ color: colors.accent, fontSize: 28, fontWeight: "800" }}>{icons.add}</Text>
+            <Text
+              style={{ color: colors.accent, fontSize: 28, fontWeight: "800" }}
+            >
+              {icons.add}
+            </Text>
           ),
         }}
       />

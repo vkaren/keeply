@@ -1,24 +1,24 @@
-import type { ReactNode } from 'react';
+import type { ReactNode } from "react";
 import {
   Pressable,
   StyleSheet,
   Text,
   type PressableProps,
   type TextStyle,
-} from 'react-native';
+} from "react-native";
 
-import { colors, radii, spacing, typography } from '../theme';
+import { colors, radii, spacing, typography } from "../theme";
 
-type KeeplyButtonProps = Omit<PressableProps, 'children' | 'style'> & {
+type KeeplyButtonProps = Omit<PressableProps, "children" | "style"> & {
   children: ReactNode;
-  variant?: 'primary' | 'secondary';
-  style?: PressableProps['style'];
+  variant?: "primary" | "secondary";
+  style?: PressableProps["style"];
   textStyle?: TextStyle;
 };
 
 export function KeeplyButton({
   children,
-  variant = 'primary',
+  variant = "primary",
   style,
   textStyle,
   ...props
@@ -26,18 +26,18 @@ export function KeeplyButton({
   return (
     <Pressable
       {...props}
-      accessibilityRole={props.accessibilityRole ?? 'button'}
+      accessibilityRole={props.accessibilityRole ?? "button"}
       style={(state) => [
         styles.base,
-        variant === 'primary' ? styles.primary : styles.secondary,
-        typeof style === 'function' ? style(state) : style,
+        variant === "primary" ? styles.primary : styles.secondary,
+        typeof style === "function" ? style(state) : style,
         state.pressed && styles.pressed,
       ]}
     >
       <Text
         style={[
           styles.label,
-          variant === 'primary' ? styles.primaryLabel : styles.secondaryLabel,
+          variant === "primary" ? styles.primaryLabel : styles.secondaryLabel,
           textStyle,
         ]}
       >
@@ -53,8 +53,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
     borderRadius: radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   primary: {
     backgroundColor: colors.accent,

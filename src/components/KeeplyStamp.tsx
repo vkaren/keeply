@@ -21,7 +21,9 @@ export function KeeplyStamp({
     >
       <View style={[styles.badge, compact && styles.compactBadge]}>
         <Text style={styles.symbol}>✦</Text>
-        <Text style={[styles.count, compact && styles.compactCount]}>{count}</Text>
+        <Text style={[styles.count, compact && styles.compactCount]}>
+          {count}
+        </Text>
       </View>
       {!compact ? <Text style={styles.label}>{label}</Text> : null}
     </View>

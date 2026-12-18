@@ -32,28 +32,28 @@ export const radii = {
 export const typography = {
   display: {
     fontSize: 32,
-    fontWeight: '800' as const,
+    fontWeight: "800" as const,
     lineHeight: 38,
   },
   heading: {
     fontSize: 22,
-    fontWeight: '800' as const,
+    fontWeight: "800" as const,
     lineHeight: 28,
   },
   body: {
     fontSize: 16,
-    fontWeight: '400' as const,
+    fontWeight: "400" as const,
     lineHeight: 24,
   },
   label: {
     fontSize: 14,
-    fontWeight: '700' as const,
+    fontWeight: "700" as const,
     letterSpacing: 0.7,
     lineHeight: 18,
   },
   caption: {
     fontSize: 13,
-    fontWeight: '500' as const,
+    fontWeight: "500" as const,
     lineHeight: 18,
   },
 } as const;
