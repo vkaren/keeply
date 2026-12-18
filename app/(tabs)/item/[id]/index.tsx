@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useSQLiteContext } from "expo-sqlite";
 
@@ -138,6 +138,14 @@ export default function ItemDetailScreen() {
   return (
     <KeeplyScreen>
       {backButton}
+      {item.coverUrl ? (
+        <Image
+          accessibilityLabel={`${t("item.cover")} · ${item.title}`}
+          resizeMode="contain"
+          source={{ uri: item.coverUrl }}
+          style={styles.cover}
+        />
+      ) : null}
       <View style={styles.header}>
         <Text style={styles.eyebrow}>{item.type}</Text>
         <Text accessibilityRole="header" style={styles.title}>
@@ -296,6 +304,7 @@ export default function ItemDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  cover: { width: "100%", height: 240, alignSelf: "center" },
   backButton: { alignSelf: "flex-start" },
   header: { gap: spacing.sm },
   eyebrow: { ...typography.label, color: colors.accent },
